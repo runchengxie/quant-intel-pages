@@ -9,17 +9,17 @@ require the separately configured Deploy coordinator.
 
 Install the [pinned Platform CLI](technical-guide.en.md#local-build). The installed
 producer and exporter must both use commit
-`49b98164b7b9ad026ef73f6522f3d884ff8bb51a`.
+`9dd523cfbe0de1d44b475757d45440d3bb358f91`.
 Use the owner's `market-pack-site-content` and `market-verify-site-content`
 commands to create an immutable archive and a verified staging root containing
 `artifacts/public/data/` and `artifacts/public/reports/`.
-See the [Platform bundle contract](https://github.com/runchengxie/quant-intel-platform/blob/49b98164b7b9ad026ef73f6522f3d884ff8bb51a/docs/publication/site-content-bundles.md).
+See the [Platform bundle contract](https://github.com/runchengxie/quant-intel-platform/blob/9dd523cfbe0de1d44b475757d45440d3bb358f91/docs/publication/site-content-bundles.md).
 
 Choose new receipt paths outside the source checkout, inputs and output:
 
 ~~~bash
 task_output="$DATA_ROOT/quant/quant-intel-pages/tasks/<task-id>"
-producer_revision="49b98164b7b9ad026ef73f6522f3d884ff8bb51a"
+producer_revision="9dd523cfbe0de1d44b475757d45440d3bb358f91"
 python scripts/build_site.py --root "$CODE_ROOT/quant/quant-intel-pages" \
   --output "$task_output/site" \
   --public-inputs "$task_output/verified" \
@@ -143,3 +143,53 @@ merely reenabling stale committed inputs is insufficient.
 
 
 The portable ledger additionally retains exactly the root `index.html`, copied only after its bytes match the build output SHA-256 and size. This rendered evidence supports root-page image authorization; it is separate from the owner payload inventory and canonical bundle. Arbitrary root HTML files are not copied.
+
+## Incremental transfer (opt-in)
+
+`CONTENT_PUBLICATION_MODE=artifact-v1` supports both full and incremental dispatch
+while keeping committed-source production deployment disabled. This implementation
+does not change the production variable. The original full dispatch remains
+supported. Source CI continues to build and validate committed inputs.
+
+The installed owner [transfer contract](https://github.com/runchengxie/quant-intel-platform/blob/9dd523cfbe0de1d44b475757d45440d3bb358f91/docs/publication/site-content-transfers.md) defines the bounded wire format.
+
+The existing six dispatch fields remain required. Optional `transfer_mode` defaults
+to `full-v1`; `incremental-v1` requires `base_asset_id` and `base_sha256`.
+In incremental mode, `content_asset_id` and `content_sha256` identify the immutable
+transfer ZIP, **not** the final full archive. The fixed repository is
+`runchengxie/quant-intel-pages`; arbitrary URLs and repositories are not accepted.
+
+The read-only materialization job checks that the live marker's publication ID
+matches `expected_parent_publication_id` and its full archive hash matches
+`base_sha256`. It downloads exactly one verified complete base and the transfer,
+then calls the installed Platform `market-materialize-site-transfer` CLI.
+A missing or corrupt base holds the run; no delta chains or live-file reconstruction
+are allowed. The owner reconstructs the exact original canonical complete ZIP and
+original receipt. The final archive hash from that receipt, rather than the wire
+hash, binds the existing publication context and build identity.
+
+A separate trusted job has `contents: write` only for permanent base persistence.
+It executes trusted merged Pages code, treats downloaded content as data, and
+uploads `content.zip` and `content-receipt.json` to the public prerelease tag
+`content-base-<full archive SHA-256>`. These exact original bytes remain permanent
+Release assets; temporary Actions artifacts are handoff/evidence only. Every asset
+is downloaded publicly and checked against its local hash before the job succeeds.
+Existing same-name assets are verified, never overwritten. An existing partial
+release cannot authorize missing-asset uploads, even for a different candidate. Incomplete uploads or
+conflicting bytes hold the run. A successful materialization/persistence followed
+by a failed deployment does not make that base an admitted parent.
+
+Each write intent is flushed to a reconciliation journal before the write. A lost
+response triggers at most three read observations (immediate, after 5 seconds,
+after another 15 seconds), never a second write. A same-candidate rerun can proceed
+only when the permanent release and both exact assets already exist. Missing
+assets after an earlier candidate run require manual reconciliation; an expired
+Actions journal does not authorize another upload. Inspect the deterministic tag,
+asset upload state, public bytes and preserved `base-persistence-*` journal before
+recovery. Do not delete or clobber objects to clear a hold. A fresh full transfer
+requires a newly authorized candidate and the unchanged expected-parent checks.
+
+The build downloads the persisted complete target and uses the existing owner
+verification, quality gates, browser checks, ledger and parent comparison. The
+production lock and final live-parent check immediately before deployment remain
+in force. No repository settings or production activation are part of this change.

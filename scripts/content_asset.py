@@ -13,6 +13,7 @@ from urllib.parse import urlsplit
 from urllib.request import HTTPRedirectHandler, Request, build_opener
 
 MAX_ARCHIVE_BYTES = 64 * 1024 * 1024
+MAX_TRANSFER_BYTES = 70 * 1024 * 1024
 REPOSITORY = "runchengxie/quant-intel-pages"
 API = f"https://api.github.com/repos/{REPOSITORY}"
 ALLOWED_HOSTS = {
@@ -83,7 +84,9 @@ def open_metadata(asset_id: str, token: str):
         raise ValueError("asset metadata request failed") from None
 
 
-def read_metadata(asset_id: str, token: str = "") -> dict:
+def read_metadata(asset_id: str, token: str = "", *, max_bytes: int = MAX_ARCHIVE_BYTES) -> dict:
+    if type(max_bytes) is not int or not 0 < max_bytes <= MAX_TRANSFER_BYTES:
+        raise ValueError("invalid asset size limit")
     with open_metadata(asset_id, token) as stream:
         data = stream.read(65537)
     if len(data) > 65536:
@@ -98,7 +101,7 @@ def read_metadata(asset_id: str, token: str = "") -> dict:
     ):
         raise ValueError("asset metadata identity mismatch")
     size = value.get("size")
-    if type(size) is not int or not 0 < size <= MAX_ARCHIVE_BYTES:
+    if type(size) is not int or not 0 < size <= max_bytes:
         raise ValueError("asset size exceeds limit")
     return value
 
@@ -112,10 +115,12 @@ def public_download_url(metadata: dict) -> str:
     return url
 
 
-def download_asset(asset_id: str, sha256: str, output: Path, *, token: str = "") -> None:
+def download_asset(
+    asset_id: str, sha256: str, output: Path, *, token: str = "", max_bytes: int = MAX_ARCHIVE_BYTES
+) -> None:
     if not re.fullmatch(r"[a-f0-9]{64}", sha256):
         raise ValueError("invalid archive digest")
-    metadata = read_metadata(asset_id, token)
+    metadata = read_metadata(asset_id, token, max_bytes=max_bytes)
     url = public_download_url(metadata) if token else asset_url(asset_id)
     count, digest = 0, hashlib.sha256()
     # Exclusive creation prevents replacement of existing candidate bytes.
