@@ -8,17 +8,17 @@ Pages 可以直接渲染经 Platform 验证的内容包，无需修改 Git 中�
 
 先按[本地构建指南](technical-guide.md#本地构建)安装固定版本的 Platform CLI。
 内容生产者与导出器均须使用已合并提交
-`49b98164b7b9ad026ef73f6522f3d884ff8bb51a`。
+`9dd523cfbe0de1d44b475757d45440d3bb358f91`。
 调用上游的 `market-pack-site-content` 和 `market-verify-site-content`，
 生成不可变归档及包含 `artifacts/public/data/`、`artifacts/public/reports/`
 的验证后输入目录。
-详见 [Platform 内容包契约](https://github.com/runchengxie/quant-intel-platform/blob/49b98164b7b9ad026ef73f6522f3d884ff8bb51a/docs/publication/site-content-bundles.zh-CN.md)。
+详见 [Platform 内容包契约](https://github.com/runchengxie/quant-intel-platform/blob/9dd523cfbe0de1d44b475757d45440d3bb358f91/docs/publication/site-content-bundles.zh-CN.md)。
 
 在源码、输入和输出目录之外选择新的回执路径：
 
 ~~~bash
 task_output="$DATA_ROOT/quant/quant-intel-pages/tasks/<task-id>"
-producer_revision="49b98164b7b9ad026ef73f6522f3d884ff8bb51a"
+producer_revision="9dd523cfbe0de1d44b475757d45440d3bb358f91"
 python scripts/build_site.py --root "$CODE_ROOT/quant/quant-intel-pages" \
   --output "$task_output/site" \
   --public-inputs "$task_output/verified" \
@@ -125,3 +125,19 @@ Actions 保存期为 90 天；永久归档及线上报告日期、哈希核对�
 
 
 可移植 ledger 额外保留根页面 `index.html`，复制前校验构建 output 中的 SHA-256 与大小，用于根页面截图授权。该渲染证据不进入 owner payload 或 canonical bundle，不复制任意其他根 HTML。
+
+## 增量传输（显式启用）
+
+`CONTENT_PUBLICATION_MODE=artifact-v1` 同时支持完整包和增量发布，并继续阻止用仓库内输入直接部署生产网站。本次代码变更不会修改生产变量。原有完整包发布仍受支持，源码 CI 仍然构建和验证仓库输入。
+
+传输格式遵循已固定版本的[上游契约](https://github.com/runchengxie/quant-intel-platform/blob/9dd523cfbe0de1d44b475757d45440d3bb358f91/docs/publication/site-content-transfers.zh-CN.md)。
+
+原有六个 dispatch 字段继续必填。新增可选字段 `transfer_mode` 默认是 `full-v1`；选择 `incremental-v1` 时还需填写 `base_asset_id`、`base_sha256`。增量模式中的 `content_asset_id`、`content_sha256` 指向不可变的传输 ZIP，**不是**最终完整包。资产只能来自固定仓库 `runchengxie/quant-intel-pages`，不接受任意 URL 或其他仓库。
+
+只读物化任务先核对在线发布标记：发布 ID 必须等于 `expected_parent_publication_id`，完整包哈希必须等于 `base_sha256`。随后只下载一个经过校验的完整基包及传输包，调用已安装的 Platform `market-materialize-site-transfer` CLI，逐字节还原原始标准完整 ZIP 和原始回执。缺失或损坏的基包会阻断发布；不回放增量链，也不拼接在线文件。后续构建身份绑定回执中的完整包哈希，与传输包哈希明确区分。
+
+单独的可信任务仅为保存永久基包获得 `contents: write` 权限。它执行已合并的 Pages 代码，将输入视为数据，在公开预发布标签 `content-base-<完整包 SHA-256>` 下保存 `content.zip` 和 `content-receipt.json`。这两个原始文件作为永久 Release 资产保留；临时 Actions artifact 只用于交接和证据。每个资产必须经过公开下载和本地哈希比对。同名资产只核验、不覆盖；已有但不完整的 Release 即便被新候选引用，也不能授权补传缺失资产；未完成上传或内容冲突会阻断发布。物化和保存成功但部署失败，不会让该基包成为已准入父发布。
+
+每次写入前先刷盘记录写入意图。响应丢失后只读查询三次（立即、5 秒后、再过 15 秒），不会直接再次写入。同一候选重跑时，只有永久 Release 及两个完整一致的资产已经存在才可继续。此前已有候选运行但资产缺失时，必须人工核对确定性标签、上传状态、公开字节和保留的 `base-persistence-*` 日志；日志过期不代表允许再次上传。不要通过删除或覆盖对象解除阻断。重新完整传输需要新的授权候选，并继续执行原有父发布检查。
+
+构建任务下载已永久保存的完整目标包，继续执行原有上游验证、质量门禁、浏览器检查、账本和父发布比较。生产并发锁和部署前的在线父发布复核保持有效。本次变更不修改仓库设置，也不启用生产模式。

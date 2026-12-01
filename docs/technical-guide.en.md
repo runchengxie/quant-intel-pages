@@ -10,7 +10,7 @@ For report ownership and publication records, see [the handoff guide](daily-gene
 Use Python 3.11, Node.js 24, npm and uv. Install `market-export-site-snapshot` from the pinned Platform commit.
 
 ```bash
-uv tool install "git+https://github.com/runchengxie/quant-intel-platform.git@49b98164b7b9ad026ef73f6522f3d884ff8bb51a"
+uv tool install "git+https://github.com/runchengxie/quant-intel-platform.git@9dd523cfbe0de1d44b475757d45440d3bb358f91"
 npm ci
 uv sync --locked --group dev --no-install-project
 preview_root=$(mktemp -d /tmp/qmi-preview.XXXXXX)

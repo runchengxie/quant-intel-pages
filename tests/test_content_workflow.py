@@ -36,7 +36,7 @@ def test_dispatch_rejects_mode_and_unmerged_ref_before_checkout(mode, ref, reque
             "GITHUB_REF": ref,
             "GITHUB_SHA": "a" * 40,
             "RENDERER_REVISION": requested,
-            "PRODUCER_REVISION": "49b98164b7b9ad026ef73f6522f3d884ff8bb51a",
+            "PRODUCER_REVISION": "9dd523cfbe0de1d44b475757d45440d3bb358f91",
         },
         capture_output=True,
     )
@@ -173,8 +173,8 @@ def test_renderer_preflight_requires_its_merged_main_pr(change):
 const script = JSON.parse(process.argv[1]);
 const pulls = JSON.parse(process.argv[2]);
 const repo = {owner:'runchengxie',repo:'quant-intel-pages'};
-const context = {repo,sha:'a'.repeat(40)};
-const github = {rest:{
+const context = {repo,sha:'a'.repeat(40),runId:1,runAttempt:1};
+const github = {paginate: async () => [],rest:{
   actions:{listWorkflowRuns: async args => ({data:args.workflow_id === 'public-site.yml'
     ? {workflow_runs:[{head_sha:context.sha,head_branch:'main',event:'push',conclusion:'success',
                       head_repository:{full_name:'runchengxie/quant-intel-pages'}}]}

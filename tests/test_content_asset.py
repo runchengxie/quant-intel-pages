@@ -247,3 +247,21 @@ def test_metadata_token_never_follows_redirects(monkeypatch, status):
 def test_rejects_download_outside_fixed_release(url):
     with pytest.raises(ValueError, match="public download URL mismatch"):
         asset_module().public_download_url({"browser_download_url": url})
+
+
+def test_transfer_has_separate_bounded_metadata_limit(monkeypatch):
+    asset = asset_module()
+    metadata = {"id": 42, "size": 64 * 1024 * 1024 + 1, "state": "uploaded", "url": asset.asset_url("42")}
+    monkeypatch.setattr(asset, "open_metadata", lambda *args: io.BytesIO(json.dumps(metadata).encode()))
+    assert asset.read_metadata("42", max_bytes=70 * 1024 * 1024)["size"] == metadata["size"]
+    with pytest.raises(ValueError, match="size"):
+        asset.read_metadata("42")
+    metadata["size"] = 70 * 1024 * 1024 + 1
+    with pytest.raises(ValueError, match="size"):
+        asset.read_metadata("42", max_bytes=70 * 1024 * 1024)
+
+
+@pytest.mark.parametrize("limit", [0, -1, True, 70 * 1024 * 1024 + 1])
+def test_transport_limit_cannot_be_widened_without_bound(limit):
+    with pytest.raises(ValueError, match="size limit"):
+        asset_module().read_metadata("42", max_bytes=limit)

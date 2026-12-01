@@ -4,6 +4,16 @@ run-name: Publish content ${{ inputs.candidate_id }}
 on:
   workflow_dispatch:
     inputs:
+      transfer_mode:
+        type: choice
+        default: full-v1
+        options: [full-v1, incremental-v1]
+      base_asset_id:
+        type: string
+        default: ''
+      base_sha256:
+        type: string
+        default: ''
       candidate_id:
         required: true
         type: string
@@ -40,20 +50,27 @@ jobs:
       pull-requests: read
     outputs:
       first: ${{ steps.green.outputs.first }}
+      allow_create: ${{ steps.green.outputs.allow_create }}
     steps:
       - name: Validate dispatch before owner checkout
         env:
           MODE: ${{ vars.CONTENT_PUBLICATION_MODE }}
           RENDERER_REVISION: ${{ inputs.renderer_revision }}
           PRODUCER_REVISION: ${{ inputs.producer_revision }}
+          TRANSFER_MODE: ${{ inputs.transfer_mode }}
         run: |
-          test "$MODE" = artifact-v1
+          case "$MODE:${TRANSFER_MODE:-full-v1}" in
+            artifact-v1:full-v1|artifact-v1:incremental-v1) ;;
+            *) exit 1 ;;
+          esac
           test "$GITHUB_REF" = refs/heads/main
           test "$RENDERER_REVISION" = "$GITHUB_SHA"
-          test "$PRODUCER_REVISION" = 49b98164b7b9ad026ef73f6522f3d884ff8bb51a
+          test "$PRODUCER_REVISION" = 9dd523cfbe0de1d44b475757d45440d3bb358f91
       - name: Require successful merged main source checks
         id: green
         uses: actions/github-script@v8
+        env:
+          CANDIDATE_ID: ${{ inputs.candidate_id }}
         with:
           script: |
             const repository = {owner: 'runchengxie', repo: 'quant-intel-pages'};
@@ -81,19 +98,116 @@ jobs:
               ...repository, workflow_id: 'publish-content.yml', status: 'success', per_page: 1
             });
             core.setOutput('first', String(previous.data.total_count === 0));
+            const history = await github.paginate(github.rest.actions.listWorkflowRuns, {
+              ...repository, workflow_id: 'publish-content.yml', per_page: 100
+            });
+            const repeated = history.some(run =>
+              run.id !== context.runId && run.display_title === `Publish content ${process.env.CANDIDATE_ID}`);
+            core.setOutput('allow_create', String(!repeated && process.env.GITHUB_RUN_ATTEMPT === '1'));
       - name: Check out trusted main run revision
         uses: actions/checkout@v6
         with:
           ref: ${{ github.sha }}
           persist-credentials: false
-  build:
+  materialize:
+    if: inputs.transfer_mode == 'incremental-v1'
     needs: preflight
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    outputs:
+      sha256: ${{ steps.target.outputs.sha256 }}
+    env:
+      PRODUCER_REVISION: 9dd523cfbe0de1d44b475757d45440d3bb358f91
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.11'
+      - uses: astral-sh/setup-uv@v6
+      - name: Check out immutable owner dependency lock
+        uses: actions/checkout@v6
+        with:
+          repository: runchengxie/quant-intel-platform
+          ref: 9dd523cfbe0de1d44b475757d45440d3bb358f91
+          path: platform-cli
+          persist-credentials: false
+      - name: Install immutable owner CLI with its locked dependencies
+        run: |
+          uv sync --project platform-cli --locked --no-dev
+          uv pip install --python platform-cli/.venv/bin/python --no-deps --reinstall-package market-intel \
+            "git+https://github.com/runchengxie/quant-intel-platform.git@$PRODUCER_REVISION"
+          echo "$GITHUB_WORKSPACE/platform-cli/.venv/bin" >> "$GITHUB_PATH"
+      - name: Materialize exact original target from admitted full base
+        id: target
+        env:
+          CONTENT_METADATA_TOKEN: ${{ github.token }}
+          ASSET_ID: ${{ inputs.content_asset_id }}
+          WIRE_SHA256: ${{ inputs.content_sha256 }}
+          BASE_ID: ${{ inputs.base_asset_id }}
+          BASE_SHA256: ${{ inputs.base_sha256 }}
+          EXPECTED_PARENT: ${{ inputs.expected_parent_publication_id }}
+        run: |
+          mkdir "$RUNNER_TEMP/materialized"
+          python scripts/content_transfer.py --asset-id "$ASSET_ID" --sha256 "$WIRE_SHA256" \
+            --base-id "$BASE_ID" --base-sha256 "$BASE_SHA256" --parent "$EXPECTED_PARENT" \
+            --producer "$PRODUCER_REVISION" --output "$RUNNER_TEMP/materialized"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: original-materialization-${{ github.run_id }}-${{ github.run_attempt }}
+          path: |
+            ${{ runner.temp }}/materialized/content.zip
+            ${{ runner.temp }}/materialized/content-receipt.json
+          if-no-files-found: error
+          retention-days: 7
+  persist:
+    if: inputs.transfer_mode == 'incremental-v1'
+    needs: [preflight, materialize]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    outputs:
+      asset_id: ${{ steps.base.outputs.asset_id }}
+      sha256: ${{ steps.base.outputs.sha256 }}
+    steps:
+      - name: Check out trusted merged workflow revision
+        uses: actions/checkout@v6
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.11'
+      - uses: actions/download-artifact@v4
+        with:
+          name: original-materialization-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/materialized
+      - name: Persist and publicly verify permanent original full base
+        id: base
+        env:
+          GH_TOKEN: ${{ github.token }}
+          ALLOW_CREATE: ${{ needs.preflight.outputs.allow_create }}
+        run: python scripts/content_base.py --directory "$RUNNER_TEMP/materialized"
+      - name: Preserve write reconciliation journal
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: base-persistence-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/materialized/persistence-journal.jsonl
+          if-no-files-found: ignore
+          retention-days: 90
+  build:
+    if: always() && needs.preflight.result == 'success' && (needs.persist.result == 'success' || inputs.transfer_mode != 'incremental-v1')
+    needs: [preflight, persist]
     uses: ./.github/workflows/site-build.yml
     with:
       profile: content
       candidate_id: ${{ inputs.candidate_id }}
-      content_asset_id: ${{ inputs.content_asset_id }}
-      content_sha256: ${{ inputs.content_sha256 }}
+      content_asset_id: ${{ needs.persist.outputs.asset_id || inputs.content_asset_id }}
+      content_sha256: ${{ needs.persist.outputs.sha256 || inputs.content_sha256 }}
       expected_parent_publication_id: ${{ inputs.expected_parent_publication_id }}
       first_publication: ${{ needs.preflight.outputs.first == 'true' }}
   deploy:
