@@ -36,7 +36,7 @@ def test_dispatch_rejects_mode_and_unmerged_ref_before_checkout(mode, ref, reque
             "GITHUB_REF": ref,
             "GITHUB_SHA": "a" * 40,
             "RENDERER_REVISION": requested,
-            "PRODUCER_REVISION": "9dd523cfbe0de1d44b475757d45440d3bb358f91",
+            "PRODUCER_REVISION": "d55cd1935a6f9d0f391cc636b28bdaf0cd7444ee",
         },
         capture_output=True,
     )
@@ -75,6 +75,23 @@ def test_shared_profiles_keep_source_checks_and_one_production_writer():
     assert "ref: ${{ inputs.renderer_revision }}" not in shared
     assert "content.zip" in shared and "content-receipt.json" in shared
     assert "original" in shared
+
+
+@pytest.mark.parametrize("producer", ["9dd523cfbe0de1d44b475757d45440d3bb358f91", "main", "x" * 40])
+def test_content_dispatch_rejects_unselected_producer(producer):
+    result = subprocess.run(
+        ["bash", "-e", "-c", guard("publish-content.yml", "Validate dispatch before owner checkout")],
+        env={
+            **os.environ,
+            "MODE": "artifact-v1",
+            "GITHUB_REF": "refs/heads/main",
+            "GITHUB_SHA": "a" * 40,
+            "RENDERER_REVISION": "a" * 40,
+            "PRODUCER_REVISION": producer,
+        },
+        capture_output=True,
+    )
+    assert result.returncode != 0
 
 
 @pytest.mark.parametrize("with_reports", [True, False])
