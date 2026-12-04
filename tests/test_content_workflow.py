@@ -221,3 +221,16 @@ def test_source_ci_exercises_admitted_absences_through_production_content_profil
     assert "synthetic_omit: ${{ matrix.omit }}" in source
     assert '--omit "$SYNTHETIC_OMIT"' in shared
     assert "playwright.content.config.ts" in shared
+
+
+def test_browser_install_is_bounded_separately_from_system_dependencies():
+    shared = Path(".github/workflows/site-build.yml").read_text()
+    assert "runs-on: ubuntu-24.04" in shared
+    dependencies = guard("site-build.yml", "Install Chromium system dependencies")
+    browser = guard("site-build.yml", "Install exact Chromium revision")
+    assert "900s npx --no-install playwright install-deps chromium" in dependencies
+    assert "420s npx --no-install playwright install chromium" in browser
+    assert "--with-deps" not in browser
+    assert "|| true" not in dependencies + browser
+    assert "playwright-ubuntu-24.04-${{ runner.arch }}" in shared
+    assert shared.index("Install exact Chromium revision") < shared.index("Content browser checks")

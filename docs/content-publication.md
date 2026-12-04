@@ -2,6 +2,16 @@
 
 [简体中文](content-publication.zh-CN.md)
 
+The shared build uses an explicit Ubuntu 24.04 runner for browser checks. Chromium
+system dependencies have a separate 15-minute command budget; downloading the
+locked Playwright browser has a 7-minute budget. Both are mandatory and fail closed.
+These per-command ceilings share the existing 30-minute job timeout with the build
+and browser checks.
+The browser cache includes the runner image, architecture and Playwright version.
+A dependency-install timeout is a build-environment failure, not evidence of bad
+report content. Inspect the exact failed step before retrying; a successful rerun
+must be reconciled by Deploy against its exact workflow attempt and live content.
+
 Pages can render a Platform-verified content bundle without changing committed
 report inputs. An opt-in workflow can publish these bundles. Legacy source deployment remains
 the default; production activation, publisher coordination and live verification
