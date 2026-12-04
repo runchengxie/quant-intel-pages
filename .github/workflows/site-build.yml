@@ -35,7 +35,8 @@ permissions:
   contents: read
 jobs:
   build:
-    runs-on: ubuntu-latest
+    # Keep browser system libraries on an explicit LTS image when latest changes.
+    runs-on: ubuntu-24.04
     timeout-minutes: 30
     outputs:
       publication_status: ${{ steps.content.outputs.status }}
@@ -172,10 +173,15 @@ jobs:
         uses: actions/cache@v4
         with:
           path: ~/.cache/ms-playwright
-          key: playwright-${{ runner.os }}-${{ runner.arch }}-${{ steps.playwright.outputs.version }}
-      - name: Install Chromium for browser checks
+          key: playwright-ubuntu-24.04-${{ runner.arch }}-${{ steps.playwright.outputs.version }}
+      - name: Install Chromium system dependencies
+        timeout-minutes: 16
+        run: |
+          timeout --signal=TERM --kill-after=30s 900s npx --no-install playwright install-deps chromium
+      - name: Install exact Chromium revision
         timeout-minutes: 8
-        run: timeout --signal=TERM --kill-after=30s 420s npx playwright install --with-deps chromium
+        run: |
+          timeout --signal=TERM --kill-after=30s 420s npx --no-install playwright install chromium
       - name: Source browser checks
         id: browser
         if: inputs.profile == 'source'
