@@ -45,6 +45,7 @@ export async function downloadMarketChartPng(svg: SVGElement, date: string, kind
     const png = await new Promise<Blob>((resolve, reject) => {
       canvas.toBlob((blob) => blob ? resolve(blob) : reject(new Error('PNG 生成失败')), 'image/png');
     });
+    if (png.size > 10_000_000) throw new Error('PNG exceeds delivery byte budget');
     const downloadUrl = URL.createObjectURL(png);
     try {
       const link = document.createElement('a');

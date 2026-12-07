@@ -6,7 +6,7 @@ export function initializeReportDownloads(locale: Locale = 'en-US'): void {
   document.querySelectorAll('[data-report-image]').forEach((element) => {
     if (!(element instanceof HTMLButtonElement)) return;
     element.addEventListener('click', async () => {
-      const { chartTarget, statusTarget, reportDate, reportKind, reportSection } = element.dataset;
+      const { chartTarget, statusTarget, reportDate, reportKind, reportSection, reportPageIndex, reportPageCount } = element.dataset;
       if (!chartTarget || !statusTarget) return;
       const scope = reportSection ? element.closest('[data-report-section-exports]') : document;
       const chart = scope?.querySelector(chartTarget);
@@ -19,7 +19,7 @@ export function initializeReportDownloads(locale: Locale = 'en-US'): void {
           throw new Error('Invalid report image identity');
         }
         const { downloadMarketChartPng } = await import('./market-chart-download.ts');
-        await downloadMarketChartPng(chart, reportDate, reportKind, reportSection);
+        await downloadMarketChartPng(chart, reportDate, reportKind, reportSection || (Number(reportPageCount)>1 ? `page-${reportPageIndex}-of-${reportPageCount}` : undefined));
         status.textContent = US_REPORT_LABELS.pngDone[language];
       } catch {
         status.textContent = US_REPORT_LABELS.pngFailed[language];

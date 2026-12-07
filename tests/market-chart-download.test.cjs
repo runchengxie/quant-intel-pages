@@ -21,9 +21,10 @@ test('PNG export rasterizes the displayed SVG at 2x and releases object URLs', a
   };
   const revoked = [];
   const clicked = [];
+  let pngBytes = 'png';
   const canvas = {
     getContext: () => ({ scale: (...args) => clicked.push(['scale', ...args]), drawImage: (...args) => clicked.push(['draw', ...args]) }),
-    toBlob: (callback, type) => callback(new Blob(['png'], { type })),
+    toBlob: (callback, type) => callback(new Blob([pngBytes], { type })),
   };
   try {
     globalThis.XMLSerializer = class { serializeToString() { return '<svg width="960" height="600"/>'; } };
@@ -52,9 +53,11 @@ test('PNG export rasterizes the displayed SVG at 2x and releases object URLs', a
     assert.ok(canvas.width * canvas.height <= 12_000_000);
     await downloadMarketChartPng(fakeSvg(), '2026-09-25', 'asia-daily', 'money-flow');
     assert.ok(clicked.some((row) => row[0] === 'click' && row[1] === '2026-09-25-asia-daily-money-flow-report.png'));
+    pngBytes = new Uint8Array(10_000_000 + 1);
+    await assert.rejects(downloadMarketChartPng(fakeSvg(), '2026-09-25', 'asia-daily'), /PNG.*budget/);
     assert.deepEqual(revoked, ['blob:test-image/png', 'blob:test-image/svg+xml;charset=utf-8',
       'blob:test-image/png', 'blob:test-image/svg+xml;charset=utf-8',
-      'blob:test-image/png', 'blob:test-image/svg+xml;charset=utf-8']);
+      'blob:test-image/png', 'blob:test-image/svg+xml;charset=utf-8', 'blob:test-image/svg+xml;charset=utf-8']);
   } finally {
     globalThis.Image = previous.Image;
     globalThis.XMLSerializer = previous.XMLSerializer;

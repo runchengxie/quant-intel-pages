@@ -1,0 +1,12 @@
+---
+import {reportSectionLabels} from '../lib/report-section-locale';
+import {reportEditorialLabels} from '../lib/report-editorial-locale';
+const {images,date,contentHash,locale='en'}=Astro.props;
+const labels=reportSectionLabels[locale as 'en'|'zh'];
+const suffix=(index:number)=>index?`-${index+1}`:'';
+---
+<div data-report-image-pages data-report-date={date} data-report-content-hash={contentHash} data-report-page-count={images.length}>
+ <div class="link-row report-actions">{images.map((_:string,index:number)=><button type="button" id={`download-asia-report${suffix(index)}`} data-report-image data-report-date={date} data-report-kind="asia-daily" data-report-content-hash={contentHash} data-report-page-index={index+1} data-report-page-count={images.length} data-chart-target={`#asia-daily-chart${suffix(index)} svg`} data-status-target="#asia-chart-download-status">{labels.download}{images.length>1?` · ${index+1}/${images.length}`:''}</button>)}</div>
+ <p id="asia-chart-download-status" class="section-note" role="status" aria-live="polite"></p>
+ <details class="report-export secondary-report" data-report-export><summary>{reportEditorialLabels[locale as 'en'|'zh'].imageView}</summary>{images.map((svg:string,index:number)=><div class="market-chart-graphic market-report-graphic" id={`asia-daily-chart${suffix(index)}`} data-report-date={date} data-report-content-hash={contentHash} data-report-page-index={index+1} data-report-page-count={images.length} set:html={svg} />)}</details>
+</div>

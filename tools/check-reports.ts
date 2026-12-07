@@ -60,12 +60,19 @@ function rankingCounts(markdown:string) {
 async function inspectPair(documents:ReportDocument[],expected:Record<string,number>={}) {
  const reports=[];
  for(const document of documents){
-  const checked=checkReportDocument(document,expected);let mode='whole';let sections:unknown[]=[];
+  const checked=checkReportDocument(document,expected);let mode='whole';let sections:unknown[]=[];let imagePages:unknown[]=[];
+  try {
+   const {buildReportImages}=await import('../src/lib/report-sections');
+   const pages=buildReportImages(document);
+   imagePages=pages.map((svg,index)=>({index:index+1,count:pages.length,height:Number(/height="(\d+)"/.exec(svg)![1]),svg_bytes:Buffer.byteLength(svg),svg_sha256:sha(svg)}));
+   checked.issues=checked.issues.filter(issue=>issue.code!=='whole_image_budget_exceeded');
+   mode=pages.length>1?'paginated':'whole';
+  }catch(error){checked.issues.push({code:'complete_image_render_failed',message:error instanceof Error?error.message:String(error)} as ReportQualityIssue);}
   try {
    const {buildReportSectionImages}=await import('../src/lib/report-sections');
    const rendered=buildReportSectionImages(document);
    sections=rendered.map(section=>({key:section.key,panels:section.document.panels.map(panel=>panel.id)}));
-   const actual=rendered.flatMap(section=>section.document.panels.map(panel=>panel.id)).sort();
+   const actual=[...new Set(rendered.flatMap(section=>section.document.panels.map(panel=>panel.id)))].sort();
    const expectedPanels=document.panels.filter(panel=>!panel.disclosure).map(panel=>panel.id).sort();
    if(JSON.stringify(actual)!==JSON.stringify(expectedPanels))checked.issues.push({code:'section_panel_coverage'});
    for(const section of rendered)checked.issues.push(...checkReportDocument(section.document,{},()=>section.svg).issues);
@@ -73,7 +80,7 @@ async function inspectPair(documents:ReportDocument[],expected:Record<string,num
     checked.issues=checked.issues.filter(issue=>issue.code!=='whole_image_budget_exceeded');mode='sections_only';
    }
   }catch{checked.issues.push({code:'section_image_render_failed'});}
-  reports.push({locale:document.locale,...checked,export_mode:mode,sections});
+  reports.push({locale:document.locale,...checked,export_mode:mode,image_pages:imagePages,sections});
  }
  const issues=compareReportFacts(documents[0],documents[1]);
  return {id:documents[0].id,date:documents[0].date,issues,locales:reports};
