@@ -7,7 +7,7 @@ interface Props {document:ReportDocument;kind:ChartKind;}
 const {document,kind}=Astro.props;
 const sections=buildReportSectionImages(document);
 const labels=reportSectionLabels[document.locale];
-const wholeUnavailable=buildWholeReportImage(document)===null;
+const wholeUnavailable=kind!=='asia-daily'&&buildWholeReportImage(document)===null;
 ---
 {wholeUnavailable&&<p class="report-caveat" data-whole-image-unavailable>{labels.wholeUnavailable}</p>}
 {sections.length>0&&<details class="report-section-downloads secondary-report" data-report-section-exports>

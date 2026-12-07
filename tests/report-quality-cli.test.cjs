@@ -3,7 +3,7 @@ const run=(args)=>spawnSync(process.execPath,['--import','tsx','tools/check-repo
 test('frozen public report CLI records input hashes and both languages without overwriting receipts',()=>{
  const dir=fs.mkdtempSync(path.join(os.tmpdir(),'report-quality-'));try{
   const receipt=path.join(dir,'receipt.json');const result=run(['--snapshot','artifacts/public','--receipt',receipt]);assert.equal(result.status,0,result.stdout+result.stderr);
-  const data=JSON.parse(fs.readFileSync(receipt));assert.equal(data.schema_version,'market_intel.report_quality.v1');assert.equal(data.status,'passed');assert.ok(data.reports.length>0);assert.ok(Object.keys(data.input_sha256).length>5);assert.ok(data.reports.every(r=>r.locales.length===2));
+  const data=JSON.parse(fs.readFileSync(receipt));assert.equal(data.schema_version,'market_intel.report_quality.v1');assert.equal(data.status,'passed');assert.ok(data.reports.length>0);assert.ok(Object.keys(data.input_sha256).length>5);assert.ok(data.reports.every(r=>r.locales.length===2));assert.ok(data.reports.every(r=>r.locales.every(l=>Array.isArray(l.image_pages)&&l.image_pages.length>0&&l.image_pages.every(p=>p.height<=8000&&p.svg_bytes<=2_000_000))));
   const again=run(['--snapshot','artifacts/public','--receipt',receipt]);assert.notEqual(again.status,0);assert.deepEqual(JSON.parse(fs.readFileSync(receipt)),data);
  }finally{fs.rmSync(dir,{recursive:true,force:true});}
 });

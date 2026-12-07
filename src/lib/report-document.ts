@@ -17,5 +17,6 @@ export interface ReportPanel {
 export interface ReportDocument {
   id: string; title: string; date: string; locale: ReportLocale;
   dateRole?: 'report' | 'observation';
+  imagePage?: {index:number;count:number};
   panels: ReportPanel[]; notes?: string[]; records?: string[]; sources?: ReportSource[];
 }
