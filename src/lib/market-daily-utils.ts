@@ -1,4 +1,5 @@
 import { usNativeLabel } from './us-native-locale.ts';
+import { validateUsReportTime } from './report-time.ts';
 import { formatMarketNumber } from './market-number.ts';
 import { equityReferenceDate, validEquityObservation, displayedSession } from './equity-sessions.ts';
 import { isMarketDailyPayload } from './market-facts.ts';
@@ -179,6 +180,9 @@ export function summarizeMarketDaily(payload: unknown): MarketDailySummary | nul
       || payload.quality_summary?.status === "fixture"
       || !/^daily-\d{4}-\d{2}-\d{2}$/.test(payload.run_id ?? "")
       || !Array.isArray(payload.facts)) return null;
+  let timeContract;
+  try { timeContract = validateUsReportTime(payload as unknown as Record<string,unknown>); }
+  catch { return null; }
   if (payload.facts.some((fact) => String(fact.id ?? "").startsWith("equity.")
       && !EQUITY_ID.test(fact.id))) return null;
   const date = payload.run_id.slice(6);
@@ -246,7 +250,7 @@ export function summarizeMarketDaily(payload: unknown): MarketDailySummary | nul
         || !Array.isArray(claim.sources) || !claim.sources.length
         || !claim.sources.every(validHttpSource)) return null;
     const sectionKey = claim.evidence_ids.map((id) => sectionByEvidence.get(id)).find(Boolean) ?? "other";
-    const publication = (payload.events ?? []).filter(event => claim.evidence_ids.includes(event.id) && event.publication_precision);
+    const publication = (payload.events ?? []).filter(event => claim.evidence_ids.includes(event.id) && (event.publication_precision || timeContract));
     claims.push({ text: claim.claim, sourceUrls: claim.sources, sectionKey, ...(publication.length ? { publication } : {}) });
   }
   const claimSections = MARKET_DAILY_CLAIM_SECTIONS.map(([key, title]) => ({
@@ -337,7 +341,7 @@ export function summarizeMarketDaily(payload: unknown): MarketDailySummary | nul
   const checked = payload.source_status?.rates?.reference_rechecked_at;
   const treasuryReferenceCheckedAt = treasuryReferenceDate && typeof checked === 'string'
     && /(Z|[+-]\d{2}:\d{2})$/.test(checked) && Number.isFinite(Date.parse(checked)) ? checked : undefined;
-  return { equityReferenceDate: equityReferenceDate(date, payload.source_status?.quotes) ?? equityReferenceDate(date, payload.source_status?.equities), treasuryReferenceCheckedAt, treasuryReferenceDate, date, rows, rateRows, crossAssetRows, equityRows, claims, claimSections, primaryClaims,
+  return { timeContract, equityReferenceDate: equityReferenceDate(date, payload.source_status?.quotes) ?? equityReferenceDate(date, payload.source_status?.equities), treasuryReferenceCheckedAt, treasuryReferenceDate, date, rows, rateRows, crossAssetRows, equityRows, claims, claimSections, primaryClaims,
     secondaryClaimSections, secondaryRows, gaps, optionalGaps, hasTextReport,
     nextMorningRevision: payload.quality_summary?.revision === "next_morning_rechecked",
     historicalBackfill: payload.quality_summary?.revision === "historical_backfill" || (payload.quality_summary?.revision === 'news_only' && payload.quality_summary.market_revision === 'historical_backfill'),

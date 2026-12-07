@@ -7,6 +7,8 @@ import { usNativeLabel } from './us-native-locale.ts';
 import { US_REPORT_LABELS } from './locale.ts';
 import { toEnglishPresentation } from './english-content.ts';
 import { US_DOCUMENT_LOCALE, US_DOCUMENT_UNITS } from './us-document-locale.ts';
+import { reportTimeLines } from './report-time.ts';
+import { REPORT_TIME_LABELS } from './locale.ts';
 
 /** The admitted table builder remains the sole authority for same-session pairing. */
 export function buildUsReportDocument(summary: MarketDailySummary, locale: 'en' | 'zh'): ReportDocument {
@@ -16,6 +18,8 @@ export function buildUsReportDocument(summary: MarketDailySummary, locale: 'en' 
  const unit = (value: string) => US_DOCUMENT_UNITS[value]?.[locale === 'en' ? 0 : 1] ?? present(value);
  const model = buildUsNativeReport(summary, locale);
  const panels: ReportPanel[] = [];
+ const times = reportTimeLines(summary.timeContract, locale==='en'?'en-US':'zh-CN');
+ if(times.length) panels.push({id:'report-time',title:REPORT_TIME_LABELS.window[locale==='en'?1:0],kind:'text',paragraphs:times});
  const consumed = new Set<string>();
  const number = (n: number) => formatMarketNumber(n, locale === 'en' ? 'en-US' : 'zh-CN', 2, true);
  const source = (r: MarketDailyRow): ReportSource => ({label:present(r.sourceLabel),url:r.sourceUrl});

@@ -4,6 +4,7 @@ import path from 'node:path';
 import { dataRoot } from './reports.ts';
 import { publicReportIdentity } from './report-image-identity.ts';
 import { ASIA_NEWS_LABELS, type Locale } from './locale.ts';
+import { validateReportTime, type ReportTime } from './report-time.ts';
 
 export interface AsiaNewsItem {
   evidence_id: string; market: 'cn' | 'hk'; source_url: string; publisher: string;
@@ -16,6 +17,7 @@ export interface AsiaNewsPublicArtifact {
   schema_version: string; publication: string; report_id: string; date: string; kind: string;
   generated_at: string; cutoff: string; report_sha256: string; content_sha256: string;
   status: 'reviewed' | 'missing'; markets: { cn: AsiaNewsItem[]; hk: AsiaNewsItem[] };
+  time_contract?: ReportTime;
 }
 const hash = /^[a-f0-9]{64}$/;
 const text = (v: unknown): v is string => typeof v === 'string' && !!v.trim() && v.length <= 2000
@@ -42,14 +44,21 @@ function itemValid(item: unknown, market: string, cutoff: string): item is AsiaN
 }
 
 export function validateAsiaNews(value: unknown, reportId: string, markdown: string): AsiaNewsPublicArtifact {
-  if (!record(value) || !exactFields(value, envelopeFields) || !/^\d{4}-\d{2}-\d{2}-evening$/.test(reportId)
-    || value.schema_version !== 'market_intel.asia_news_public.v1' || value.publication !== 'public'
+  const fixed = record(value) && value.schema_version === 'market_intel.asia_news_public.v2';
+  const fields = fixed ? [...envelopeFields,'time_contract'].sort() : envelopeFields;
+  const cutoffHour = fixed ? '18' : '19';
+  if (!record(value) || !exactFields(value, fields) || !/^\d{4}-\d{2}-\d{2}-evening$/.test(reportId)
+    || !['market_intel.asia_news_public.v1','market_intel.asia_news_public.v2'].includes(String(value.schema_version)) || value.publication !== 'public'
     || value.report_id !== reportId || value.date !== reportId.slice(0, 10) || value.kind !== 'evening'
     || value.report_sha256 !== digest(markdown) || !stamp(value.generated_at) || !stamp(value.cutoff)
-    || value.cutoff !== `${reportId.slice(0, 10)}T19:00:00+08:00` || Date.parse(value.generated_at) < Date.parse(value.cutoff)
+    || value.cutoff !== `${reportId.slice(0, 10)}T${cutoffHour}:00:00+08:00` || Date.parse(value.generated_at) < Date.parse(value.cutoff)
     || !record(value.markets) || Object.keys(value.markets).sort().join(',') !== 'cn,hk') throw new Error('invalid public Asia news identity');
   const { content_sha256, ...body } = value;
   if (content_sha256 !== publicReportIdentity(body)) throw new Error('Asia news content hash mismatch');
+  if (fixed) {
+    const window = validateReportTime(value.time_contract);
+    if (window.edition !== 'evening' || window.edition_date !== value.date || window.us_trade_date) throw Error('Asia news edition mismatch');
+  }
   const items: AsiaNewsItem[] = [];
   const markets: { cn: AsiaNewsItem[]; hk: AsiaNewsItem[] } = { cn: [], hk: [] };
   for (const market of ['cn', 'hk'] as const) {
@@ -60,7 +69,7 @@ export function validateAsiaNews(value: unknown, reportId: string, markdown: str
   if (new Set(items.map(item => item.evidence_id)).size !== items.length
     || new Set(items.map(item => `${item.market}:${item.source_url}`)).size !== items.length
     || value.status !== (items.length ? 'reviewed' : 'missing')) throw new Error('invalid public Asia news status');
-  return { ...Object.fromEntries(envelopeFields.map(key => [key, value[key]])), markets } as unknown as AsiaNewsPublicArtifact;
+  return { ...Object.fromEntries(fields.map(key => [key, value[key]])), markets } as unknown as AsiaNewsPublicArtifact;
 }
 
 export function loadAsiaNews(reportId: string): AsiaNewsPublicArtifact | null {

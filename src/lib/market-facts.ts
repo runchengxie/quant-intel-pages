@@ -1,3 +1,4 @@
+import type { ReportTime } from './report-time.ts';
 export type FactQuality = string;
 
 export interface MarketFact {
@@ -36,6 +37,7 @@ export interface MarketSourceStatus {
 }
 
 export interface MarketDailyPayload {
+  time_contract?: ReportTime;
   schema_version: string;
   run_id: string;
   facts: MarketFact[];
@@ -100,6 +102,7 @@ export interface MarketClaimSection {
 }
 
 export interface MarketDailySummary {
+  timeContract?: ReportTime;
   equityReferenceDate?: string;
   treasuryReferenceDate?: string;
   treasuryReferenceCheckedAt?: string;
