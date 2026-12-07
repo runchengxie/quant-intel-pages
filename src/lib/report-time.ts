@@ -56,7 +56,7 @@ export function validateUsReportTime(payload: Record<string,unknown>): ReportTim
  return window;
 }
 
-function newsEvidenceEnd(event: Record<string,unknown>): number {
+export function newsEvidenceEnd(event: Record<string,unknown>): number {
  if (!event || typeof event !== 'object') throw Error('invalid news evidence');
  if(event.publication_precision!=='date') {
   if(!stamp(event.source_time)) throw Error('invalid publication timestamp');

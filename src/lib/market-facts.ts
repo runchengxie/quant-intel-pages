@@ -1,3 +1,4 @@
+import type { ReportFollowup } from './report-followup.ts';
 import type { ReportTime } from './report-time.ts';
 export type FactQuality = string;
 
@@ -37,6 +38,7 @@ export interface MarketSourceStatus {
 }
 
 export interface MarketDailyPayload {
+  report_followup?: ReportFollowup;
   time_contract?: ReportTime;
   schema_version: string;
   run_id: string;
@@ -102,6 +104,8 @@ export interface MarketClaimSection {
 }
 
 export interface MarketDailySummary {
+  reportFollowup?: ReportFollowup;
+  sourceCoverage?: ReportFollowup['coverage'];
   timeContract?: ReportTime;
   equityReferenceDate?: string;
   treasuryReferenceDate?: string;

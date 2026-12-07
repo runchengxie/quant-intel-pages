@@ -32,42 +32,6 @@ var marketDailyUtils = (() => {
     summarizeMarketDaily: () => summarizeMarketDaily
   });
 
-  // src/lib/us-native-locale.ts
-  var US_NATIVE_LABELS = {
-    lastSessionIndices: ["Four major indices: last-session returns", "\u56DB\u5927\u6307\u6570\u4E0A\u4E00\u4EA4\u6613\u65E5\u6DA8\u8DCC"],
-    lastSessionEquities: ["U.S. equities: last-session returns", "\u7F8E\u80A1\u4E2A\u80A1\u4E0A\u4E00\u4EA4\u6613\u65E5\u6DA8\u8DCC"],
-    equitiesClosed: ["U.S. equities closed; reference from", "\u7F8E\u80A1\u4F11\u5E02\uFF1B\u53C2\u8003\u4E0A\u4E00\u4EA4\u6613\u65E5"],
-    lastSessionReturn: ["Last-session return (%)", "\u4E0A\u4E00\u4EA4\u6613\u65E5\u6DA8\u8DCC\uFF08%\uFF09"],
-    title: ["U.S. market report", "\u7F8E\u80A1\u5E02\u573A\u62A5\u544A"],
-    figures: ["Market figures", "\u5E02\u573A\u6570\u636E"],
-    exact: ["All figures and source records", "\u5B8C\u6574\u6570\u636E\u4E0E\u6765\u6E90\u8BB0\u5F55"],
-    fact: ["Indicator", "\u6307\u6807"],
-    value: ["Value", "\u6570\u503C"],
-    unit: ["Unit", "\u5355\u4F4D"],
-    observed: ["Observed", "\u89C2\u6D4B\u65E5"],
-    source: ["Source", "\u6765\u6E90"],
-    quality: ["Quality", "\u6570\u636E\u72B6\u6001"],
-    evidence: ["Evidence", "\u8BC1\u636E"],
-    research: ["Reviewed research", "\u5DF2\u6838\u5B9E\u7814\u7A76"],
-    missing: ["Unavailable", "\u672A\u63D0\u4F9B"],
-    noResearch: ["No reviewed research is available.", "\u6682\u65E0\u7ECF\u6838\u5B9E\u7684\u7814\u7A76\u5185\u5BB9\u3002"],
-    missingData: ["Missing data", "\u7F3A\u5931\u6570\u636E"],
-    optional: ["Optional data unavailable", "\u53EF\u9009\u6570\u636E\u672A\u63D0\u4F9B"],
-    indices: ["Indices", "\u6307\u6570"],
-    equities: ["U.S. equities", "\u7F8E\u80A1\u4E2A\u80A1"],
-    treasury: ["Treasury yields", "\u7F8E\u503A\u6536\u76CA\u7387"],
-    crossAssets: ["Cross assets", "\u8DE8\u8D44\u4EA7"],
-    indexClose: ["Close (points)", "\u6536\u76D8\uFF08\u70B9\uFF09"],
-    equityClose: ["Close (USD/share)", "\u6536\u76D8\uFF08\u7F8E\u5143/\u80A1\uFF09"],
-    yieldLevel: ["Yield (%)", "\u6536\u76CA\u7387\uFF08%\uFF09"],
-    assetClose: ["Close", "\u6536\u76D8"],
-    dailyReturn: ["Daily return (%)", "\u65E5\u6DA8\u8DCC\uFF08%\uFF09"],
-    yieldChange: ["Yield change (bp)", "\u6536\u76CA\u7387\u53D8\u52A8\uFF08\u57FA\u70B9\uFF09"]
-  };
-  function usNativeLabel(key, locale) {
-    return US_NATIVE_LABELS[key][locale === "en" ? 0 : 1];
-  }
-
   // src/data/equity_sessions_v1.json
   var equity_sessions_v1_default = {
     calendar: "XNYS",
@@ -2076,6 +2040,149 @@ var marketDailyUtils = (() => {
     throw Error("ambiguous publication date boundary");
   }
 
+  // src/lib/evidence-digest.ts
+  function sha256(text2) {
+    const bytes = new TextEncoder().encode(text2), length = Math.ceil((bytes.length + 9) / 64) * 64, data = new Uint8Array(length);
+    data.set(bytes);
+    data[bytes.length] = 128;
+    const view = new DataView(data.buffer);
+    view.setUint32(length - 4, bytes.length * 8 >>> 0);
+    view.setUint32(length - 8, Math.floor(bytes.length / 536870912));
+    const primes = [];
+    for (let n = 2; primes.length < 64; n++) if (!primes.some((p) => p * p <= n && n % p === 0)) primes.push(n);
+    const constants = primes.map((p) => Math.cbrt(p) % 1 * 4294967296 >>> 0), h = primes.slice(0, 8).map((p) => Math.sqrt(p) % 1 * 4294967296 >>> 0);
+    const r = (x, n) => x >>> n | x << 32 - n;
+    for (let offset = 0; offset < length; offset += 64) {
+      const w = [];
+      for (let i = 0; i < 64; i++) {
+        if (i < 16) w[i] = view.getUint32(offset + i * 4);
+        else {
+          const a2 = w[i - 15], b2 = w[i - 2];
+          w[i] = w[i - 16] + (r(a2, 7) ^ r(a2, 18) ^ a2 >>> 3) + w[i - 7] + (r(b2, 17) ^ r(b2, 19) ^ b2 >>> 10) >>> 0;
+        }
+      }
+      let [a, b, c, d, e, f, g, z] = h;
+      for (let i = 0; i < 64; i++) {
+        const t1 = z + (r(e, 6) ^ r(e, 11) ^ r(e, 25)) + (e & f ^ ~e & g) + constants[i] + w[i] >>> 0, t2 = (r(a, 2) ^ r(a, 13) ^ r(a, 22)) + (a & b ^ a & c ^ b & c) >>> 0;
+        z = g;
+        g = f;
+        f = e;
+        e = d + t1 >>> 0;
+        d = c;
+        c = b;
+        b = a;
+        a = t1 + t2 >>> 0;
+      }
+      [a, b, c, d, e, f, g, z].forEach((v, i) => h[i] = h[i] + v >>> 0);
+    }
+    return h.map((v) => v.toString(16).padStart(8, "0")).join("");
+  }
+  var EVIDENCE_FIELDS = "id value actual source_url quality observation_date source_time publication_precision source_date source_timezone time_role usage unit metric previous change event_type forecast revised".split(" ").sort();
+  function evidenceDigest(rows) {
+    const ids = /* @__PURE__ */ new Set();
+    const normalized = rows.map((row) => {
+      if (typeof row.id !== "string" || ids.has(row.id)) throw Error("invalid duplicate evidence identity");
+      ids.add(row.id);
+      const record = {};
+      for (const key of EVIDENCE_FIELDS) {
+        const v = Object.hasOwn(row, key) ? row[key] : null;
+        if (typeof v === "number") {
+          if (!Number.isFinite(v) || Number.isInteger(v) && !Number.isSafeInteger(v)) throw Error("unsafe evidence number");
+          const bytes = new Uint8Array(8);
+          new DataView(bytes.buffer).setFloat64(0, v);
+          record[key] = { number: [...bytes].map((x) => x.toString(16).padStart(2, "0")).join("") };
+        } else if (v === null || typeof v === "string") record[key] = v;
+        else throw Error("invalid evidence scalar");
+      }
+      return record;
+    }).sort((a, b) => String(a.id) < String(b.id) ? -1 : String(a.id) > String(b.id) ? 1 : 0);
+    return sha256(JSON.stringify(normalized));
+  }
+
+  // src/lib/report-followup.ts
+  var obj = (v) => !!v && typeof v === "object" && !Array.isArray(v);
+  var text = (v) => typeof v === "string" && v.trim().length > 0;
+  var stamp2 = (v) => text(v) && /^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d(?:\.\d+)?(?:Z|[+-]\d\d:\d\d)$/.test(v) && Number.isFinite(Date.parse(v));
+  var hash = (v) => typeof v === "string" && /^[a-f0-9]{64}$/.test(v);
+  var identifier = (v) => text(v) && /^[A-Za-z0-9][A-Za-z0-9_.:-]*$/.test(v);
+  var keys = (v, list) => Object.keys(v).sort().join(",") === list.split(" ").sort().join(",");
+  var strings = (v) => Array.isArray(v) && v.every(text) && new Set(v).size === v.length;
+  var url = (v) => {
+    try {
+      if (!text(v)) return false;
+      const u = new URL(v);
+      return u.protocol === "https:" && !u.username && !u.password;
+    } catch {
+      return false;
+    }
+  };
+  function validateReportFollowup(value, reportId) {
+    if (!obj(value) || !keys(value, "schema_version report_id cutoff_at baseline coverage evidence_sha256 watchpoints") || value.schema_version !== "report_followup.v1" || value.report_id !== reportId || !stamp2(value.cutoff_at) || !hash(value.evidence_sha256)) throw Error("invalid report followup identity");
+    const b = value.baseline;
+    if (!obj(b) || !keys(b, "status report_id cutoff_at sha256") || (b.status === "unavailable" ? b.report_id !== null || b.cutoff_at !== null || b.sha256 !== null : b.status !== "provided" || !text(b.report_id) || b.report_id === reportId || !stamp2(b.cutoff_at) || Date.parse(b.cutoff_at) >= Date.parse(value.cutoff_at) || !hash(b.sha256))) throw Error("invalid followup baseline");
+    if (!Array.isArray(value.coverage) || value.coverage.length > 30 || value.coverage.some((c) => !obj(c) || !keys(c, "scope status evidence_count") || !identifier(c.scope) || !["available", "partial", "unavailable", "reference", "not_provided", "unknown", "pending", "closed"].includes(String(c.status)) || !Number.isSafeInteger(c.evidence_count) || Number(c.evidence_count) < 0) || new Set(value.coverage.map((c) => c.scope)).size !== value.coverage.length) throw Error("invalid followup coverage");
+    if (!Array.isArray(value.watchpoints) || value.watchpoints.length > 50 || value.watchpoints.some((w) => !obj(w) || !keys(w, "watch_id text status due_at evidence_ids origin_report_id known_at source_urls") || !identifier(w.watch_id) || !obj(w.text) || !Object.keys(w.text).length || Object.entries(w.text).some(([k, v]) => !["en-US", "zh-CN"].includes(k) || !text(v) || v.length > 500) || !["open", "unverified", "resolved", "cancelled"].includes(String(w.status)) || !(w.due_at === null || stamp2(w.due_at)) || !strings(w.evidence_ids) || !w.evidence_ids.length || !text(w.origin_report_id) || !stamp2(w.known_at) || Date.parse(w.known_at) > Date.parse(value.cutoff_at) || !strings(w.source_urls) || !w.source_urls.length || !w.source_urls.every(url)) || new Set(value.watchpoints.map((w) => w.watch_id)).size !== value.watchpoints.length) throw Error("invalid followup watchpoint");
+    for (const w of value.watchpoints) if (w.origin_report_id !== reportId && (b.status !== "provided" || !stamp2(b.cutoff_at) || Date.parse(w.known_at) > Date.parse(b.cutoff_at) || !["open", "unverified"].includes(w.status))) throw Error("invalid carried watchpoint");
+    return value;
+  }
+  function fallbackSourceCoverage(statuses, facts, events) {
+    const prefixes = { rates: "treasury.", macro: "macro.", quotes: "index.", equities: "equity.", cross_asset: "cross_asset.", btc_spot: "cross_asset.bitcoin_spot." };
+    const rows = [...facts, ...events];
+    const result = Object.entries(prefixes).map(([scope, prefix]) => {
+      const count2 = rows.filter((row) => row.id.startsWith(prefix)).length, status = statuses?.[scope], quality = status?.quality;
+      return { scope, evidence_count: count2, status: status?.reason === "holiday_reference" ? count2 ? "reference" : "unknown" : ["ok", "reviewed"].includes(quality ?? "") ? count2 ? "available" : "unknown" : ["degraded", "lagged"].includes(quality ?? "") ? count2 ? "partial" : "unavailable" : status && Object.keys(status).length ? "unknown" : "not_provided" };
+    });
+    const count = events.filter((row) => row.quality === "reviewed" && Object.hasOwn(row, "event_type")).length, research = statuses?.research;
+    result.push({ scope: "research", evidence_count: count, status: count ? "partial" : research?.quality === "degraded" && research.reason !== "not_connected" ? "unavailable" : "not_provided" }, { scope: "extended_hours", evidence_count: 0, status: "not_provided" });
+    return result;
+  }
+  function validateFollowupEvidence(value, rows) {
+    const current = value.watchpoints.filter((w) => w.origin_report_id === value.report_id), ids = new Set(current.flatMap((w) => w.evidence_ids));
+    const referenced = rows.filter((r) => ids.has(String(r.id)));
+    if (new Set(referenced.map((r) => r.id)).size !== referenced.length || referenced.length !== ids.size || evidenceDigest(referenced) !== value.evidence_sha256) throw Error("followup evidence binding mismatch");
+    for (const w of current) {
+      for (const row of referenced.filter((r) => w.evidence_ids.includes(String(r.id)))) if (newsEvidenceEnd(row) > Date.parse(w.known_at)) throw Error("watchpoint predates available evidence");
+      const urls = new Set(rows.filter((r) => w.evidence_ids.includes(String(r.id))).map((r) => r.source_url));
+      if (w.source_urls.some((u) => !urls.has(u))) throw Error("watchpoint source binding mismatch");
+    }
+  }
+
+  // src/lib/us-native-locale.ts
+  var US_NATIVE_LABELS = {
+    lastSessionIndices: ["Four major indices: last-session returns", "\u56DB\u5927\u6307\u6570\u4E0A\u4E00\u4EA4\u6613\u65E5\u6DA8\u8DCC"],
+    lastSessionEquities: ["U.S. equities: last-session returns", "\u7F8E\u80A1\u4E2A\u80A1\u4E0A\u4E00\u4EA4\u6613\u65E5\u6DA8\u8DCC"],
+    equitiesClosed: ["U.S. equities closed; reference from", "\u7F8E\u80A1\u4F11\u5E02\uFF1B\u53C2\u8003\u4E0A\u4E00\u4EA4\u6613\u65E5"],
+    lastSessionReturn: ["Last-session return (%)", "\u4E0A\u4E00\u4EA4\u6613\u65E5\u6DA8\u8DCC\uFF08%\uFF09"],
+    title: ["U.S. market report", "\u7F8E\u80A1\u5E02\u573A\u62A5\u544A"],
+    figures: ["Market figures", "\u5E02\u573A\u6570\u636E"],
+    exact: ["All figures and source records", "\u5B8C\u6574\u6570\u636E\u4E0E\u6765\u6E90\u8BB0\u5F55"],
+    fact: ["Indicator", "\u6307\u6807"],
+    value: ["Value", "\u6570\u503C"],
+    unit: ["Unit", "\u5355\u4F4D"],
+    observed: ["Observed", "\u89C2\u6D4B\u65E5"],
+    source: ["Source", "\u6765\u6E90"],
+    quality: ["Quality", "\u6570\u636E\u72B6\u6001"],
+    evidence: ["Evidence", "\u8BC1\u636E"],
+    research: ["Reviewed research", "\u5DF2\u6838\u5B9E\u7814\u7A76"],
+    missing: ["Unavailable", "\u672A\u63D0\u4F9B"],
+    noResearch: ["No reviewed research is available.", "\u6682\u65E0\u7ECF\u6838\u5B9E\u7684\u7814\u7A76\u5185\u5BB9\u3002"],
+    missingData: ["Missing data", "\u7F3A\u5931\u6570\u636E"],
+    optional: ["Optional data unavailable", "\u53EF\u9009\u6570\u636E\u672A\u63D0\u4F9B"],
+    indices: ["Indices", "\u6307\u6570"],
+    equities: ["U.S. equities", "\u7F8E\u80A1\u4E2A\u80A1"],
+    treasury: ["Treasury yields", "\u7F8E\u503A\u6536\u76CA\u7387"],
+    crossAssets: ["Cross assets", "\u8DE8\u8D44\u4EA7"],
+    indexClose: ["Close (points)", "\u6536\u76D8\uFF08\u70B9\uFF09"],
+    equityClose: ["Close (USD/share)", "\u6536\u76D8\uFF08\u7F8E\u5143/\u80A1\uFF09"],
+    yieldLevel: ["Yield (%)", "\u6536\u76CA\u7387\uFF08%\uFF09"],
+    assetClose: ["Close", "\u6536\u76D8"],
+    dailyReturn: ["Daily return (%)", "\u65E5\u6DA8\u8DCC\uFF08%\uFF09"],
+    yieldChange: ["Yield change (bp)", "\u6536\u76CA\u7387\u53D8\u52A8\uFF08\u57FA\u70B9\uFF09"]
+  };
+  function usNativeLabel(key, locale) {
+    return US_NATIVE_LABELS[key][locale === "en" ? 0 : 1];
+  }
+
   // src/lib/market-number.ts
   function formatMarketNumber(value, locale = "en-US", digits = 2, grouping = false) {
     const formatter = new Intl.NumberFormat(locale, { minimumFractionDigits: digits, maximumFractionDigits: digits, useGrouping: grouping, roundingMode: "halfExpand" });
@@ -2209,17 +2316,17 @@ var marketDailyUtils = (() => {
     }
   }
   function validMarketDailyFact(id, fact, reportDate, rates, equities) {
-    const url = fact.source_url ?? "";
+    const url2 = fact.source_url ?? "";
     const equity = id.match(EQUITY_ID);
     if (equity) {
       const [, symbol, field] = equity;
-      return validEquityObservation(fact, reportDate, equities) && ["ok", "lagged"].includes(fact.quality) && (field === "close" ? fact.value > 0 : Math.abs(fact.value) <= 100) && fact.instrument === symbol.toUpperCase() && (fact.source === "Yahoo Finance" && url === `https://finance.yahoo.com/quote/${symbol.toUpperCase()}/history/` || fact.source === "Alpaca SIP" && url === ALPACA_STOCK_BARS_URL) && fact.metric === (field === "close" ? "stock_close" : "daily_return") && fact.unit === (field === "close" ? "USD/share" : "percent");
+      return validEquityObservation(fact, reportDate, equities) && ["ok", "lagged"].includes(fact.quality) && (field === "close" ? fact.value > 0 : Math.abs(fact.value) <= 100) && fact.instrument === symbol.toUpperCase() && (fact.source === "Yahoo Finance" && url2 === `https://finance.yahoo.com/quote/${symbol.toUpperCase()}/history/` || fact.source === "Alpaca SIP" && url2 === ALPACA_STOCK_BARS_URL) && fact.metric === (field === "close" ? "stock_close" : "daily_return") && fact.unit === (field === "close" ? "USD/share" : "percent");
     }
     if (id.startsWith("index.")) {
       const key = id.split(".")[1];
       const close = id.endsWith(".close");
-      if (close) return validEquityObservation(fact, reportDate, equities) && fact.value > 0 && ["ok", "lagged"].includes(fact.quality) && fact.source === "Yahoo Finance" && fact.metric === "index_close" && fact.unit === "points" && Boolean(YAHOO_INDEX_SOURCES[key]?.test(url));
-      return validEquityObservation(fact, reportDate, equities) && (fact.quality === "reviewed" && validHttpSource(url) || ["ok", "lagged"].includes(fact.quality) && fact.source === "Yahoo Finance" && fact.metric === "daily_return" && fact.unit === "percent" && Boolean(YAHOO_INDEX_SOURCES[key]?.test(url)));
+      if (close) return validEquityObservation(fact, reportDate, equities) && fact.value > 0 && ["ok", "lagged"].includes(fact.quality) && fact.source === "Yahoo Finance" && fact.metric === "index_close" && fact.unit === "points" && Boolean(YAHOO_INDEX_SOURCES[key]?.test(url2));
+      return validEquityObservation(fact, reportDate, equities) && (fact.quality === "reviewed" && validHttpSource(url2) || ["ok", "lagged"].includes(fact.quality) && fact.source === "Yahoo Finance" && fact.metric === "daily_return" && fact.unit === "percent" && Boolean(YAHOO_INDEX_SOURCES[key]?.test(url2)));
     }
     if (id.startsWith("treasury.")) {
       const isLevel = id.endsWith(".level_percent");
@@ -2228,30 +2335,35 @@ var marketDailyUtils = (() => {
       const fresh = fact.observation_date === reportDate && ["ok", "reviewed"].includes(fact.quality);
       const lagged = fact.observation_date < reportDate && fact.quality === "lagged";
       const reference = lagged && rates?.reason === "holiday_reference" && rates.session === "closed" && rates.expected_observation_date === fact.observation_date && rates.observation_date === fact.observation_date && /^sifma\.us-bonds\.\d{4}-\d{4}\.v1$/.test(rates.calendar_version ?? "") && rates.calendar_source === "https://www.sifma.org/resources/general/holiday-schedule";
-      return fact.unit === expectedUnit && fact.metric === expectedMetric && (TREASURY_SOURCE.test(url) && (fresh || reference) || FRED_SOURCE.test(url) && (fresh || lagged));
+      return fact.unit === expectedUnit && fact.metric === expectedMetric && (TREASURY_SOURCE.test(url2) && (fresh || reference) || FRED_SOURCE.test(url2) && (fresh || lagged));
     }
     if (id.startsWith("cross_asset.")) {
       const [, asset, field] = id.split(".");
-      if (asset === "bitcoin_spot") return (field === "close" || field === "change_percent") && BTC_SPOT_SOURCES.has(`${fact.source}|${url}`) && fact.instrument === BTC_SPOT_SOURCES.get(`${fact.source}|${url}`) && fact.quality === "ok" && fact.observation_date === reportDate && fact.unit === (field === "close" ? "USD/bitcoin" : "percent") && fact.metric === (field === "close" ? "crypto_spot_close" : "daily_return");
+      if (asset === "bitcoin_spot") return (field === "close" || field === "change_percent") && BTC_SPOT_SOURCES.has(`${fact.source}|${url2}`) && fact.instrument === BTC_SPOT_SOURCES.get(`${fact.source}|${url2}`) && fact.quality === "ok" && fact.observation_date === reportDate && fact.unit === (field === "close" ? "USD/bitcoin" : "percent") && fact.metric === (field === "close" ? "crypto_spot_close" : "daily_return");
       const source = YAHOO_SOURCES[asset];
       const fmpSymbol = FMP_COMMODITY_SYMBOLS[asset];
       const isClose = field === "close";
       const units = { brent: "USD/barrel", gold: "USD/troy_ounce", silver: "USD/troy_ounce", bitcoin: "USD/bitcoin" };
       const metric = isClose ? asset === "bitcoin" ? "crypto_futures_close" : "commodity_close" : "daily_return";
       const datedSymbol = datedCommoditySymbol(asset, reportDate);
-      const datedValid = datedSymbol && url === `https://finance.yahoo.com/quote/${datedSymbol}/history/` && String(fact.instrument ?? "").includes(`(${datedSymbol})`);
-      const yahooValid = fact.source === "Yahoo Finance" && (Boolean(source) && source.test(url) || datedValid);
-      const fmpValid = Boolean(fmpSymbol) && url === FMP_COMMODITY_URL && fact.source === "Financial Modeling Prep" && String(fact.instrument ?? "").includes(`(FMP ${fmpSymbol}, continuous)`);
+      const datedValid = datedSymbol && url2 === `https://finance.yahoo.com/quote/${datedSymbol}/history/` && String(fact.instrument ?? "").includes(`(${datedSymbol})`);
+      const yahooValid = fact.source === "Yahoo Finance" && (Boolean(source) && source.test(url2) || datedValid);
+      const fmpValid = Boolean(fmpSymbol) && url2 === FMP_COMMODITY_URL && fact.source === "Financial Modeling Prep" && String(fact.instrument ?? "").includes(`(FMP ${fmpSymbol}, continuous)`);
       return (yahooValid || fmpValid) && fact.quality === "ok" && fact.observation_date === reportDate && fact.unit === (isClose ? units[asset] : "percent") && fact.metric === metric;
     }
-    if (id.startsWith("macro.")) return FRED_SOURCE.test(url);
+    if (id.startsWith("macro.")) return FRED_SOURCE.test(url2);
     return false;
   }
   function summarizeMarketDaily(payload) {
     if (!isMarketDailyPayload(payload) || !/^1\./.test(payload.schema_version ?? "") || payload.quality_summary?.status === "fixture" || !/^daily-\d{4}-\d{2}-\d{2}$/.test(payload.run_id ?? "") || !Array.isArray(payload.facts)) return null;
     let timeContract;
+    let reportFollowup;
     try {
       timeContract = validateUsReportTime(payload);
+      if (Object.hasOwn(payload, "report_followup")) {
+        reportFollowup = validateReportFollowup(payload.report_followup, payload.run_id);
+        validateFollowupEvidence(reportFollowup, [...payload.facts, ...payload.events ?? []]);
+      }
     } catch {
       return null;
     }
@@ -2404,6 +2516,8 @@ var marketDailyUtils = (() => {
     const treasuryReferenceCheckedAt = treasuryReferenceDate && typeof checked === "string" && /(Z|[+-]\d{2}:\d{2})$/.test(checked) && Number.isFinite(Date.parse(checked)) ? checked : void 0;
     return {
       timeContract,
+      reportFollowup,
+      sourceCoverage: fallbackSourceCoverage(payload.source_status, payload.facts, payload.events ?? []),
       equityReferenceDate: equityReferenceDate(date, payload.source_status?.quotes) ?? equityReferenceDate(date, payload.source_status?.equities),
       treasuryReferenceCheckedAt,
       treasuryReferenceDate,
@@ -2476,8 +2590,8 @@ var marketDailyUtils = (() => {
     const current = summary.rows.filter((row) => displayedSession(row, summary));
     const find = (id) => current.find((row) => row.id === id);
     const rows = (prefix, valueField, changeField) => {
-      const keys = [...new Set(current.filter((row) => row.id.startsWith(prefix)).map((row) => row.id.split(".")[1]))];
-      return keys.flatMap((key) => {
+      const keys2 = [...new Set(current.filter((row) => row.id.startsWith(prefix)).map((row) => row.id.split(".")[1]))];
+      return keys2.flatMap((key) => {
         const value = find(`${prefix}${key}.${valueField}`), change = find(`${prefix}${key}.${changeField}`);
         if (!value && !change) return [];
         const label = prefix === "treasury." ? `${key.slice(0, -1)} \u5E74\u671F\u7F8E\u503A` : (change ?? value).label;
@@ -2527,7 +2641,7 @@ var marketDailyUtils = (() => {
   var REPORT_TRACK = "var(--report-track, #f2e7dc)";
   var REPORT_LINE = "var(--report-line, #d9c7b6)";
   function buildMarketDailyChartSvg(summary, translate = (value) => value, locale = "zh-CN") {
-    const text = (value) => escapeSvgText(translate(String(value ?? "")));
+    const text2 = (value) => escapeSvgText(translate(String(value ?? "")));
     const font = "'Source Han Sans CN', 'Noto Sans CJK SC', 'Noto Sans SC', 'PingFang SC', sans-serif";
     const tables = buildMarketDailyTables(summary);
     const laggedRates = summary.rateRows.filter((row) => row.observationDate !== summary.date);
@@ -2535,29 +2649,29 @@ var marketDailyUtils = (() => {
     let y = 185;
     const parts = [
       `<svg xmlns="http://www.w3.org/2000/svg" width="960" height="__HEIGHT__" viewBox="0 0 960 __HEIGHT__" role="img">`,
-      `<title>${text(`${summary.date} \u7F8E\u4E1C\u4EA4\u6613\u65E5\u5E02\u573A\u56FE\u6587\u590D\u76D8`)}</title>`,
-      `<desc>${text("\u5C55\u793A\u5DF2\u6838\u5B9E\u7684\u884C\u60C5\u56FE\u89E3\u3001\u5E02\u573A\u89E3\u8BFB\u3001\u7ECF\u6D4E\u6570\u636E\u548C\u5173\u952E\u6765\u6E90\u3002")}</desc>`,
+      `<title>${text2(`${summary.date} \u7F8E\u4E1C\u4EA4\u6613\u65E5\u5E02\u573A\u56FE\u6587\u590D\u76D8`)}</title>`,
+      `<desc>${text2("\u5C55\u793A\u5DF2\u6838\u5B9E\u7684\u884C\u60C5\u56FE\u89E3\u3001\u5E02\u573A\u89E3\u8BFB\u3001\u7ECF\u6D4E\u6570\u636E\u548C\u5173\u952E\u6765\u6E90\u3002")}</desc>`,
       `<rect width="960" height="__HEIGHT__" fill="${REPORT_BG}"/>`,
-      `<text x="54" y="62" fill="${REPORT_INK}" font-family="sans-serif" font-size="28" font-weight="700">${text(`${summary.date} \u7F8E\u4E1C\u4EA4\u6613\u65E5`)}</text>`,
-      `<text x="54" y="91" fill="${REPORT_MUTED}" font-family="sans-serif" font-size="15">${text(`\u7F8E\u80A1\u6536\u76D8\u590D\u76D8${summary.historicalBackfill ? " \xB7 \u4E8B\u540E\u6574\u7406" : ""} \xB7 \u56FE\u89E3\u3001\u89E3\u8BFB\u4E0E\u6765\u6E90`)}</text>`
+      `<text x="54" y="62" fill="${REPORT_INK}" font-family="sans-serif" font-size="28" font-weight="700">${text2(`${summary.date} \u7F8E\u4E1C\u4EA4\u6613\u65E5`)}</text>`,
+      `<text x="54" y="91" fill="${REPORT_MUTED}" font-family="sans-serif" font-size="15">${text2(`\u7F8E\u80A1\u6536\u76D8\u590D\u76D8${summary.historicalBackfill ? " \xB7 \u4E8B\u540E\u6574\u7406" : ""} \xB7 \u56FE\u89E3\u3001\u89E3\u8BFB\u4E0E\u6765\u6E90`)}</text>`
     ];
     const labelIndex = locale === "en-US" ? 1 : 0;
     const label = (key) => US_VALUE_CHANGE_LABELS[key][labelIndex];
     parts.push(`<rect x="54" y="111" width="14" height="12" fill="#3865b3"/>`);
-    parts.push(`<text x="75" y="123" fill="${REPORT_MUTED}" font-family="sans-serif" font-size="13">${text(label("positive"))}</text>`);
+    parts.push(`<text x="75" y="123" fill="${REPORT_MUTED}" font-family="sans-serif" font-size="13">${text2(label("positive"))}</text>`);
     parts.push(`<rect x="205" y="111" width="14" height="12" fill="#d0a52f"/>`);
-    parts.push(`<text x="226" y="123" fill="${REPORT_MUTED}" font-family="sans-serif" font-size="13">${text(label("negative"))}</text>`);
-    parts.push(`<text x="54" y="145" fill="${REPORT_MUTED}" font-family="sans-serif" font-size="12">${text(label("scaleNote"))}</text>`);
+    parts.push(`<text x="226" y="123" fill="${REPORT_MUTED}" font-family="sans-serif" font-size="13">${text2(label("negative"))}</text>`);
+    parts.push(`<text x="54" y="145" fill="${REPORT_MUTED}" font-family="sans-serif" font-size="12">${text2(label("scaleNote"))}</text>`);
     for (const table of tables) {
-      parts.push(`<text x="54" y="${y}" fill="${REPORT_INK}" font-family="sans-serif" font-size="19" font-weight="700">${text(label(table.title))}</text>`);
+      parts.push(`<text x="54" y="${y}" fill="${REPORT_INK}" font-family="sans-serif" font-size="19" font-weight="700">${text2(label(table.title))}</text>`);
       y += 31;
       if (summary.equityReferenceDate && ["indices", "equities"].includes(table.title)) {
-        parts.push(`<text x="54" y="${y}" fill="${REPORT_MUTED}" font-family="sans-serif" font-size="13">${text(`${usNativeLabel("equitiesClosed", locale === "en-US" ? "en" : "zh")} ${summary.equityReferenceDate} \xB7 ${usNativeLabel("lastSessionReturn", locale === "en-US" ? "en" : "zh")}`)}</text>`);
+        parts.push(`<text x="54" y="${y}" fill="${REPORT_MUTED}" font-family="sans-serif" font-size="13">${text2(`${usNativeLabel("equitiesClosed", locale === "en-US" ? "en" : "zh")} ${summary.equityReferenceDate} \xB7 ${usNativeLabel("lastSessionReturn", locale === "en-US" ? "en" : "zh")}`)}</text>`);
         y += 24;
       }
-      parts.push(`<text x="54" y="${y}" fill="${REPORT_MUTED}" font-family="sans-serif" font-size="13">${text(label("asset"))}</text>`);
-      parts.push(`<text x="400" y="${y}" text-anchor="end" fill="${REPORT_MUTED}" font-family="sans-serif" font-size="13">${text(label(table.valueHeading))}</text>`);
-      parts.push(`<text x="906" y="${y}" text-anchor="end" fill="${REPORT_MUTED}" font-family="sans-serif" font-size="13">${text(summary.equityReferenceDate && ["indices", "equities"].includes(table.title) ? usNativeLabel("lastSessionReturn", locale === "en-US" ? "en" : "zh") : label(table.changeHeading))}</text>`);
+      parts.push(`<text x="54" y="${y}" fill="${REPORT_MUTED}" font-family="sans-serif" font-size="13">${text2(label("asset"))}</text>`);
+      parts.push(`<text x="400" y="${y}" text-anchor="end" fill="${REPORT_MUTED}" font-family="sans-serif" font-size="13">${text2(label(table.valueHeading))}</text>`);
+      parts.push(`<text x="906" y="${y}" text-anchor="end" fill="${REPORT_MUTED}" font-family="sans-serif" font-size="13">${text2(summary.equityReferenceDate && ["indices", "equities"].includes(table.title) ? usNativeLabel("lastSessionReturn", locale === "en-US" ? "en" : "zh") : label(table.changeHeading))}</text>`);
       y += 14;
       parts.push(`<line x1="54" y1="${y}" x2="906" y2="${y}" stroke="${REPORT_LINE}"/>`);
       y += 28;
@@ -2568,32 +2682,32 @@ var marketDailyUtils = (() => {
         const center = 610;
         const number = row.value ? formatMarketNumber(row.value.value, locale, 2, true) : "\u2014";
         const valueText = change ? `${change.value > 0 ? "+" : ""}${formatMarketNumber(change.value)}${table.changeHeading === "yieldChange" ? " bp" : "%"}` : "\u2014";
-        parts.push(`<text x="54" y="${y}" fill="${REPORT_INK}" font-family="sans-serif" font-size="16" font-weight="600">${text(row.label)}</text>`);
-        parts.push(`<text x="400" y="${y}" text-anchor="end" fill="${REPORT_INK}" font-family="monospace" font-size="18" font-weight="700">${text(number)}</text>`);
-        if (row.valueUnit) parts.push(`<text x="400" y="${y + 18}" text-anchor="end" fill="${REPORT_MUTED}" font-family="sans-serif" font-size="11">${text(label(row.valueUnit))}</text>`);
+        parts.push(`<text x="54" y="${y}" fill="${REPORT_INK}" font-family="sans-serif" font-size="16" font-weight="600">${text2(row.label)}</text>`);
+        parts.push(`<text x="400" y="${y}" text-anchor="end" fill="${REPORT_INK}" font-family="monospace" font-size="18" font-weight="700">${text2(number)}</text>`);
+        if (row.valueUnit) parts.push(`<text x="400" y="${y + 18}" text-anchor="end" fill="${REPORT_MUTED}" font-family="sans-serif" font-size="11">${text2(label(row.valueUnit))}</text>`);
         parts.push(`<rect x="450" y="${y - 14}" width="320" height="18" fill="${REPORT_TRACK}"/>`);
         if (width) parts.push(`<rect x="${change.value < 0 ? center - width : center}" y="${y - 12}" width="${width}" height="14" fill="${change.value < 0 ? "#d0a52f" : "#3865b3"}"/>`);
         parts.push(`<line x1="${center}" y1="${y - 18}" x2="${center}" y2="${y + 8}" stroke="${REPORT_LINE}" stroke-width="1"/>`);
-        parts.push(`<text x="906" y="${y}" text-anchor="end" fill="${REPORT_INK}" font-family="monospace" font-size="16" font-weight="700">${text(valueText)}</text>`);
+        parts.push(`<text x="906" y="${y}" text-anchor="end" fill="${REPORT_INK}" font-family="monospace" font-size="16" font-weight="700">${text2(valueText)}</text>`);
         const source = change ?? row.value;
-        if (source) parts.push(`<text x="54" y="${y + 34}" fill="${REPORT_MUTED}" font-family="sans-serif" font-size="11">${text(`${label("observed")} ${source.observationDate} \xB7 ${source.sourceLabel}${!row.value || !change ? ` \xB7 ${label("missing")}` : ""}`)}</text>`);
+        if (source) parts.push(`<text x="54" y="${y + 34}" fill="${REPORT_MUTED}" font-family="sans-serif" font-size="11">${text2(`${label("observed")} ${source.observationDate} \xB7 ${source.sourceLabel}${!row.value || !change ? ` \xB7 ${label("missing")}` : ""}`)}</text>`);
         y += 64;
         parts.push(`<line x1="54" y1="${y - 17}" x2="906" y2="${y - 17}" stroke="${REPORT_LINE}"/>`);
       }
       y += 25;
     }
     if (laggedRates.length) {
-      parts.push(`<text x="54" y="${y}" fill="${REPORT_INK}" font-family="sans-serif" font-size="19" font-weight="700">${text(summary.treasuryReferenceDate ? `${US_REPORT_LABELS.treasuryClosedReference[locale === "en-US" ? 1 : 0]} ${summary.treasuryReferenceDate}` : "\u7F8E\u503A\u8F83\u65E9\u89C2\u6D4B\u503C")}</text>`);
+      parts.push(`<text x="54" y="${y}" fill="${REPORT_INK}" font-family="sans-serif" font-size="19" font-weight="700">${text2(summary.treasuryReferenceDate ? `${US_REPORT_LABELS.treasuryClosedReference[locale === "en-US" ? 1 : 0]} ${summary.treasuryReferenceDate}` : "\u7F8E\u503A\u8F83\u65E9\u89C2\u6D4B\u503C")}</text>`);
       y += 30;
       if (summary.treasuryReferenceCheckedAt) {
         const checkedText = new Intl.DateTimeFormat(locale, { dateStyle: "medium", timeStyle: "short", timeZone: "America/New_York" }).format(new Date(summary.treasuryReferenceCheckedAt));
-        parts.push(`<text x="54" y="${y}" fill="${REPORT_MUTED}" font-family="sans-serif" font-size="13">${text(`${US_REPORT_LABELS.treasuryEvidenceCutoff[locale === "en-US" ? 1 : 0]} ${checkedText}`)}</text>`);
+        parts.push(`<text x="54" y="${y}" fill="${REPORT_MUTED}" font-family="sans-serif" font-size="13">${text2(`${US_REPORT_LABELS.treasuryEvidenceCutoff[locale === "en-US" ? 1 : 0]} ${checkedText}`)}</text>`);
         y += 27;
       }
       for (const row of laggedRates) {
         const level = row.levelValue === null ? "\u6536\u76CA\u7387\u6682\u7F3A" : `${formatMarketNumber(row.levelValue)}%`;
         const change = row.changeValue === null ? "\u65E5\u53D8\u52A8\u6682\u7F3A" : `${row.changeValue >= 0 ? "+" : ""}${formatMarketNumber(row.changeValue)} bp`;
-        parts.push(`<text x="54" y="${y}" fill="${REPORT_MUTED}" font-family="sans-serif" font-size="14">${text(`${row.label}\uFF1A${level} \xB7 ${summary.treasuryReferenceDate ? US_REPORT_LABELS.lastSessionChange[locale === "en-US" ? 1 : 0] + " " : ""}${change} \xB7 \u89C2\u6D4B\u65E5 ${row.observationDate}\uFF0C\u975E\u62A5\u544A\u65E5`)}</text>`);
+        parts.push(`<text x="54" y="${y}" fill="${REPORT_MUTED}" font-family="sans-serif" font-size="14">${text2(`${row.label}\uFF1A${level} \xB7 ${summary.treasuryReferenceDate ? US_REPORT_LABELS.lastSessionChange[locale === "en-US" ? 1 : 0] + " " : ""}${change} \xB7 \u89C2\u6D4B\u65E5 ${row.observationDate}\uFF0C\u975E\u62A5\u544A\u65E5`)}</text>`);
         y += 27;
       }
       y += 12;
@@ -2601,7 +2715,7 @@ var marketDailyUtils = (() => {
     const addSection = (title, paragraphs, translateParagraphs = true) => {
       if (!paragraphs.length) return;
       y += 15;
-      parts.push(`<text x="54" y="${y}" fill="${REPORT_INK}" font-family="sans-serif" font-size="20" font-weight="700">${text(title)}</text>`);
+      parts.push(`<text x="54" y="${y}" fill="${REPORT_INK}" font-family="sans-serif" font-size="20" font-weight="700">${text2(title)}</text>`);
       y += 32;
       for (const paragraph of paragraphs) {
         for (const line of wrapSvgText(translateParagraphs ? translate(paragraph) : paragraph)) {
@@ -2613,7 +2727,7 @@ var marketDailyUtils = (() => {
     };
     for (const section of summary.claimSections) {
       addSection(section.title, section.claims.flatMap((claim) => {
-        const sources = [...new Set(claim.sourceUrls.map((url) => new URL(url).hostname))];
+        const sources = [...new Set(claim.sourceUrls.map((url2) => new URL(url2).hostname))];
         const citation = locale === "en-US" ? ` (${sources.join(", ")})` : `\uFF08${sources.join("\u3001")}\uFF09`;
         return [usResearchText(claim.text, locale) + citation, ...(claim.publication ?? []).map((event) => publicationLine(event, locale))];
       }), false);
@@ -2626,11 +2740,11 @@ var marketDailyUtils = (() => {
       ...summary.gaps.map((gap) => `\u5C1A\u7F3A\uFF1A${gap}`)
     ]);
     const urls = [.../* @__PURE__ */ new Set([...summary.rows.map((row) => row.sourceUrl), ...summary.claims.flatMap((claim) => claim.sourceUrls)])];
-    const domains = [...new Set(urls.map((url) => new URL(url).hostname))];
+    const domains = [...new Set(urls.map((url2) => new URL(url2).hostname))];
     addSection("\u5173\u952E\u6765\u6E90", [...domains.map((domain) => `\xB7 ${domain}`), "\u5B8C\u6574\u6765\u6E90\u94FE\u63A5\u89C1\u7F51\u9875\u62A5\u544A\u3002"]);
     const height = y + 55;
     parts.push(`<line x1="54" y1="${height - 48}" x2="906" y2="${height - 48}" stroke="${REPORT_LINE}"/>`);
-    parts.push(`<text x="54" y="${height - 22}" fill="${REPORT_MUTED}" font-family="sans-serif" font-size="12">${text("\u5E02\u573A\u6709\u98CE\u9669\uFF0C\u6295\u8D44\u9700\u8C28\u614E\u3002")}</text>`);
+    parts.push(`<text x="54" y="${height - 22}" fill="${REPORT_MUTED}" font-family="sans-serif" font-size="12">${text2("\u5E02\u573A\u6709\u98CE\u9669\uFF0C\u6295\u8D44\u9700\u8C28\u614E\u3002")}</text>`);
     parts.push("</svg>");
     return parts.join("").replaceAll("__HEIGHT__", String(height)).replaceAll('font-family="sans-serif"', `font-family="${font}"`).replaceAll('font-family="monospace"', `font-family="${font}" font-variant-numeric="tabular-nums"`);
   }
