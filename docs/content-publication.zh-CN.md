@@ -15,17 +15,17 @@ Pages 可以直接渲染经 Platform 验证的内容包，无需修改 Git 中�
 
 先按[本地构建指南](technical-guide.md#本地构建)安装固定版本的 Platform CLI。
 内容生产者与导出器均须使用已合并提交
-`b92f04994f5ed5933671da73016cef63bf022732`。
+`83e2faf20318d725082ff7d1af9348d1be6b1a0b`。
 调用上游的 `market-pack-site-content` 和 `market-verify-site-content`，
 生成不可变归档及包含 `artifacts/public/data/`、`artifacts/public/reports/`
 的验证后输入目录。
-详见 [Platform 内容包契约](https://github.com/runchengxie/quant-intel-platform/blob/b92f04994f5ed5933671da73016cef63bf022732/docs/publication/site-content-bundles.zh-CN.md)。
+详见 [Platform 内容包契约](https://github.com/runchengxie/quant-intel-platform/blob/83e2faf20318d725082ff7d1af9348d1be6b1a0b/docs/publication/site-content-bundles.zh-CN.md)。
 
 在源码、输入和输出目录之外选择新的回执路径：
 
 ~~~bash
 task_output="$DATA_ROOT/quant/quant-intel-pages/tasks/<task-id>"
-producer_revision="b92f04994f5ed5933671da73016cef63bf022732"
+producer_revision="83e2faf20318d725082ff7d1af9348d1be6b1a0b"
 python scripts/build_site.py --root "$CODE_ROOT/quant/quant-intel-pages" \
   --output "$task_output/site" \
   --public-inputs "$task_output/verified" \
@@ -137,7 +137,7 @@ Actions 保存期为 90 天；永久归档及线上报告日期、哈希核对�
 
 `CONTENT_PUBLICATION_MODE=artifact-v1` 同时支持完整包和增量发布，并继续阻止用仓库内输入直接部署生产网站。本次代码变更不会修改生产变量。原有完整包发布仍受支持，源码 CI 仍然构建和验证仓库输入。
 
-传输格式遵循已固定版本的[上游契约](https://github.com/runchengxie/quant-intel-platform/blob/b92f04994f5ed5933671da73016cef63bf022732/docs/publication/site-content-transfers.zh-CN.md)。
+传输格式遵循已固定版本的[上游契约](https://github.com/runchengxie/quant-intel-platform/blob/83e2faf20318d725082ff7d1af9348d1be6b1a0b/docs/publication/site-content-transfers.zh-CN.md)。
 
 原有六个 dispatch 字段继续必填。新增可选字段 `transfer_mode` 默认是 `full-v1`；选择 `incremental-v1` 时还需填写 `base_asset_id`、`base_sha256`。增量模式中的 `content_asset_id`、`content_sha256` 指向不可变的传输 ZIP，**不是**最终完整包。资产只能来自固定仓库 `runchengxie/quant-intel-pages`，不接受任意 URL 或其他仓库。
 
