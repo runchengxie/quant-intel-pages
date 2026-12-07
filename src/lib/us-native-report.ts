@@ -5,6 +5,8 @@ import { buildMarketDailyCharts, buildMarketDailyTables, formatMarketDailyRevisi
 import { toEnglishPresentation } from './english-content.ts';
 import { US_REPORT_LABELS, usResearchText } from './locale.ts';
 import { usNativeLabel } from './us-native-locale.ts';
+import { newsWindowRole } from './report-time.ts';
+import { REPORT_TIME_LABELS } from './locale.ts';
 
 /** Presentation only: callers must supply the admitted summarizeMarketDaily result. */
 export function buildUsNativeReport(summary: MarketDailySummary, locale: 'en' | 'zh') {
@@ -16,7 +18,8 @@ export function buildUsNativeReport(summary: MarketDailySummary, locale: 'en' | 
   if (event.publication_precision === 'date') return `${role}: ${event.source_date ?? ''} (${US_REPORT_LABELS.dateOnly[index]}, ${event.source_timezone === 'unknown' || !event.source_timezone ? US_REPORT_LABELS.unknownTimezone[index] : event.source_timezone})`;
   return `${role}: ${event.source_time ?? usNativeLabel('missing', locale)}`;
  };
- const sections = summary.claimSections.map(section => ({ ...section, title: present(section.title), claims: section.claims.map(claim => ({ ...claim, text: usResearchText(claim.text, fullLocale), publication: (claim.publication ?? []).map(publication) })) }));
+ const publicationWithWindow = (event: MarketEventEvidence) => publication(event) + (summary.timeContract && newsWindowRole(summary.timeContract,event)==='background' ? ` · ${REPORT_TIME_LABELS.background[index]}` : '');
+ const sections = summary.claimSections.map(section => ({ ...section, title: present(section.title), claims: section.claims.map(claim => ({ ...claim, text: usResearchText(claim.text, fullLocale), publication: (claim.publication ?? []).map(publicationWithWindow) })) }));
  const keyMetrics = summary.rows.filter(row => /^index\.(spx|dow|nasdaq|russell2000)\.change_percent$/.test(row.id)
   && displayedSession(row, summary)).slice(0, 4).map(row => ({
    ...row, label: present(row.label), sourceLabel: present(row.sourceLabel),

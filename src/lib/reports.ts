@@ -2,6 +2,7 @@ import { readFileSync, existsSync } from 'node:fs';
 import path from 'node:path';
 import { latestInsight, insightOutcomes, type Insight, type Outcome } from './insights.ts';
 import type { ChartCard, ChartStatus } from './chart-data.ts';
+import { validateUsReportTime } from './report-time.ts';
 
 export const CHART_KEYS = ['dashboard', 'moneyflow', 'topic', 'sentiment', 'us_overnight', 'weekly_chart'] as const;
 export type ChartKey = typeof CHART_KEYS[number];
@@ -110,6 +111,7 @@ export function loadMarketDaily(): MarketDailyRecord & { date: string; markdown:
 }
 
 function withMarketDailyFiles(report: MarketDailyRecord): MarketDailyRecord & { date: string; markdown: string | null; hasCitationFreeMarkdown: boolean } {
+  validateUsReportTime(report);
   const date = report.run_id.slice(6);
   const file = path.join(dataRoot(), `reports/${date}-market-daily.md`);
   const reading = path.join(dataRoot(), `reports/${date}-market-daily-no-citations.md`);

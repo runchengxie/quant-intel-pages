@@ -10,6 +10,8 @@ import { toEnglishPresentation } from './english-content.ts';
 import { asiaImageLabel } from './locale.ts';
 import { ASIA_DOCUMENT_LOCALE } from './asia-document-locale.ts';
 import { ASIA_RESEARCH_LOCALE } from './asia-research-locale.ts';
+import { reportTimeFromMarkdown, reportTimeLines } from './report-time.ts';
+import { REPORT_TIME_LABELS } from './locale.ts';
 
 /** Published source adapters share the image validators; no market facts are inferred. */
 export function buildAsiaReportDocument(report: {id:string;date:string;kind:string;summary?:unknown}, charts:LoadedCharts, markdown:string, locale:'en'|'zh'): ReportDocument {
@@ -17,6 +19,9 @@ export function buildAsiaReportDocument(report: {id:string;date:string;kind:stri
  const present = (s:string) => locale === 'en' ? toEnglishPresentation(s) : s;
  const sectionTitle=(heading:string)=>present(heading.replace(/^#+\s*/,'').replace(/^[一二三四五六七八九十]+、/,''));
  const panels:ReportPanel[]=[];
+ const window = reportTimeFromMarkdown(markdown,report.date,report.kind);
+ const times = reportTimeLines(window,locale==='en'?'en-US':'zh-CN');
+ if(times.length) panels.push({id:'report-time',title:REPORT_TIME_LABELS.window[locale==='en'?1:0],kind:'text',paragraphs:times});
  if(typeof report.summary==='string'&&report.summary.trim()&&!markdown.includes(report.summary.trim()))panels.push({id:'summary',title:labels.title,kind:'text',paragraphs:[present(report.summary.trim())]});
  const metadata=markdown.split(/^### /m,1)[0];
  const dates=[...metadata.matchAll(/^(?:- )?数据日期[:：]\s*(\d{4}-\d{2}-\d{2})\s*$/gm)].map(m=>m[1]);

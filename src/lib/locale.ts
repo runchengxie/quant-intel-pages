@@ -233,3 +233,10 @@ export const ASIA_RESEARCH_LABELS = {
   translationMissing: ['英文解读暂缺，请查看中文原文及依据。', 'An English interpretation is not available. Read the original Chinese text and supporting evidence.'],
   original: ['查看中文解读原文', 'Read the original Chinese interpretation'],
 } as const;
+export const REPORT_TIME_LABELS = {
+ background: ['背景或补充资料，不计入本窗口新增新闻', 'Background / catch-up; not a new publication in this window'],
+ window: ['新闻主要统计窗口（不含起点，含截止）', 'Primary news window (start excluded, end included)'],
+ delivery: ['计划发送（北京时间）', 'Planned delivery (Asia/Shanghai)'],
+ session: ['美股正式交易时段（官方收盘口径）', 'U.S. official session (official close)'],
+ scope: ['股票日涨跌使用官方收盘价。夜盘和盘后覆盖尚未核实；跨资产行情采用各自来源的统计边界。', 'Daily equity returns use official closes. Extended-hours coverage is unverified; cross-asset observations follow their own source boundaries.'],
+} as const;

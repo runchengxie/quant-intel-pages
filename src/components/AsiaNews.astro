@@ -1,6 +1,7 @@
 ---
 import { ASIA_NEWS_LABELS, type Locale } from '../lib/locale.ts';
 import { loadAsiaNews, newsPresentation } from '../lib/asia-news.ts';
+import { reportTimeLines } from '../lib/report-time.ts';
 interface Props { reportId?: string; locale?: Locale; }
 const { reportId, locale = 'en-US' } = Astro.props;
 const news = reportId ? loadAsiaNews(reportId) : null;
@@ -9,6 +10,7 @@ const index = locale === 'en-US' ? 1 : 0;
 <section class="panel asia-news" data-asia-news data-news-status={news?.status ?? 'missing'} aria-label={ASIA_NEWS_LABELS.title[index]}>
   <h2>{ASIA_NEWS_LABELS.title[index]}</h2>
   {news && <p class="section-note">{ASIA_NEWS_LABELS.cutoff[index]}: <time datetime={news.cutoff}>{news.cutoff}</time></p>}
+  {reportTimeLines(news?.time_contract, locale).map(line=><p class="section-note">{line}</p>)}
   {(['cn', 'hk'] as const).map(market => <section data-news-market={market}>
     <h3>{ASIA_NEWS_LABELS[market][index]}</h3>
     {news?.markets[market].length ? news.markets[market].map(item => {
