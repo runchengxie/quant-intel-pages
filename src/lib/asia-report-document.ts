@@ -1,3 +1,4 @@
+import { followupFromMarkdown, followupPanels, withoutFollowupPresentation } from './report-followup.ts';
 import { formatStockIdentity } from './stock-display-identity.ts';
 import type { ReportDocument, ReportPanel, ReportRow } from './report-document.ts';
 import type { LoadedCharts } from './reports.ts';
@@ -19,6 +20,9 @@ export function buildAsiaReportDocument(report: {id:string;date:string;kind:stri
  const present = (s:string) => locale === 'en' ? toEnglishPresentation(s) : s;
  const sectionTitle=(heading:string)=>present(heading.replace(/^#+\s*/,'').replace(/^[一二三四五六七八九十]+、/,''));
  const panels:ReportPanel[]=[];
+ const followup=followupFromMarkdown(markdown,report.id);
+ panels.push(...followupPanels(followup,locale));
+ if(followup)markdown=withoutFollowupPresentation(markdown);
  const window = reportTimeFromMarkdown(markdown,report.date,report.kind);
  const times = reportTimeLines(window,locale==='en'?'en-US':'zh-CN');
  if(times.length) panels.push({id:'report-time',title:REPORT_TIME_LABELS.window[locale==='en'?1:0],kind:'text',paragraphs:times});

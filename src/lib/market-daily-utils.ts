@@ -1,3 +1,4 @@
+import { validateReportFollowup, validateFollowupEvidence, fallbackSourceCoverage } from './report-followup.ts';
 import { usNativeLabel } from './us-native-locale.ts';
 import { validateUsReportTime } from './report-time.ts';
 import { formatMarketNumber } from './market-number.ts';
@@ -181,7 +182,10 @@ export function summarizeMarketDaily(payload: unknown): MarketDailySummary | nul
       || !/^daily-\d{4}-\d{2}-\d{2}$/.test(payload.run_id ?? "")
       || !Array.isArray(payload.facts)) return null;
   let timeContract;
-  try { timeContract = validateUsReportTime(payload as unknown as Record<string,unknown>); }
+  let reportFollowup;
+  try { timeContract = validateUsReportTime(payload as unknown as Record<string,unknown>);
+    if (Object.hasOwn(payload,'report_followup')) { reportFollowup = validateReportFollowup(payload.report_followup,payload.run_id); validateFollowupEvidence(reportFollowup,[...payload.facts,...(payload.events??[])] as unknown as Record<string,unknown>[]); }
+  }
   catch { return null; }
   if (payload.facts.some((fact) => String(fact.id ?? "").startsWith("equity.")
       && !EQUITY_ID.test(fact.id))) return null;
@@ -341,7 +345,7 @@ export function summarizeMarketDaily(payload: unknown): MarketDailySummary | nul
   const checked = payload.source_status?.rates?.reference_rechecked_at;
   const treasuryReferenceCheckedAt = treasuryReferenceDate && typeof checked === 'string'
     && /(Z|[+-]\d{2}:\d{2})$/.test(checked) && Number.isFinite(Date.parse(checked)) ? checked : undefined;
-  return { timeContract, equityReferenceDate: equityReferenceDate(date, payload.source_status?.quotes) ?? equityReferenceDate(date, payload.source_status?.equities), treasuryReferenceCheckedAt, treasuryReferenceDate, date, rows, rateRows, crossAssetRows, equityRows, claims, claimSections, primaryClaims,
+  return { timeContract, reportFollowup, sourceCoverage:fallbackSourceCoverage(payload.source_status, payload.facts, payload.events ?? []), equityReferenceDate: equityReferenceDate(date, payload.source_status?.quotes) ?? equityReferenceDate(date, payload.source_status?.equities), treasuryReferenceCheckedAt, treasuryReferenceDate, date, rows, rateRows, crossAssetRows, equityRows, claims, claimSections, primaryClaims,
     secondaryClaimSections, secondaryRows, gaps, optionalGaps, hasTextReport,
     nextMorningRevision: payload.quality_summary?.revision === "next_morning_rechecked",
     historicalBackfill: payload.quality_summary?.revision === "historical_backfill" || (payload.quality_summary?.revision === 'news_only' && payload.quality_summary.market_revision === 'historical_backfill'),

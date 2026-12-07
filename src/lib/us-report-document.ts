@@ -1,3 +1,4 @@
+import { followupPanels } from './report-followup.ts';
 import { formatMarketNumber } from './market-number.ts';
 import type { MarketDailySummary, MarketDailyRow } from './market-facts.ts';
 import type { ReportDocument, ReportPanel, ReportRow, ReportSource } from './report-document.ts';
@@ -20,6 +21,7 @@ export function buildUsReportDocument(summary: MarketDailySummary, locale: 'en' 
  const panels: ReportPanel[] = [];
  const times = reportTimeLines(summary.timeContract, locale==='en'?'en-US':'zh-CN');
  if(times.length) panels.push({id:'report-time',title:REPORT_TIME_LABELS.window[locale==='en'?1:0],kind:'text',paragraphs:times});
+ panels.push(...followupPanels(summary.reportFollowup,locale,summary.sourceCoverage));
  const consumed = new Set<string>();
  const number = (n: number) => formatMarketNumber(n, locale === 'en' ? 'en-US' : 'zh-CN', 2, true);
  const source = (r: MarketDailyRow): ReportSource => ({label:present(r.sourceLabel),url:r.sourceUrl});
