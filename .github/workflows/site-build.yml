@@ -43,7 +43,7 @@ jobs:
       publication_marker: ${{ steps.content.outputs.marker }}
     env:
       ESBUILD_BINARY_PATH: ${{ github.workspace }}/node_modules/@esbuild/linux-x64/bin/esbuild
-      PRODUCER_REVISION: d55cd1935a6f9d0f391cc636b28bdaf0cd7444ee
+      PRODUCER_REVISION: b92f04994f5ed5933671da73016cef63bf022732
     steps:
       - name: Validate build mode and profile
         env:
@@ -63,7 +63,7 @@ jobs:
         uses: actions/checkout@v6
         with:
           repository: runchengxie/quant-intel-platform
-          ref: d55cd1935a6f9d0f391cc636b28bdaf0cd7444ee
+          ref: b92f04994f5ed5933671da73016cef63bf022732
           path: platform-cli
           persist-credentials: false
       - uses: actions/setup-python@v6
