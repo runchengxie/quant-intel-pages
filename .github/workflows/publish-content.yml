@@ -65,7 +65,7 @@ jobs:
           esac
           test "$GITHUB_REF" = refs/heads/main
           test "$RENDERER_REVISION" = "$GITHUB_SHA"
-          test "$PRODUCER_REVISION" = b92f04994f5ed5933671da73016cef63bf022732
+          test "$PRODUCER_REVISION" = 83e2faf20318d725082ff7d1af9348d1be6b1a0b
       - name: Require successful merged main source checks
         id: green
         uses: actions/github-script@v8
@@ -118,7 +118,7 @@ jobs:
     outputs:
       sha256: ${{ steps.target.outputs.sha256 }}
     env:
-      PRODUCER_REVISION: b92f04994f5ed5933671da73016cef63bf022732
+      PRODUCER_REVISION: 83e2faf20318d725082ff7d1af9348d1be6b1a0b
     steps:
       - uses: actions/checkout@v6
         with:
@@ -132,7 +132,7 @@ jobs:
         uses: actions/checkout@v6
         with:
           repository: runchengxie/quant-intel-platform
-          ref: b92f04994f5ed5933671da73016cef63bf022732
+          ref: 83e2faf20318d725082ff7d1af9348d1be6b1a0b
           path: platform-cli
           persist-credentials: false
       - name: Install immutable owner CLI with its locked dependencies

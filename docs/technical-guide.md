@@ -9,7 +9,7 @@
 需要 Python 3.11、Node.js 24、npm 和 uv。报告导出命令要与工作流中固定的 Platform 提交一致。
 
 ```bash
-uv tool install "git+https://github.com/runchengxie/quant-intel-platform.git@b92f04994f5ed5933671da73016cef63bf022732"
+uv tool install "git+https://github.com/runchengxie/quant-intel-platform.git@83e2faf20318d725082ff7d1af9348d1be6b1a0b"
 npm ci
 uv sync --locked --group dev --no-install-project
 preview_root=$(mktemp -d /tmp/qmi-preview.XXXXXX)
