@@ -36,7 +36,7 @@ def test_dispatch_rejects_mode_and_unmerged_ref_before_checkout(mode, ref, reque
             "GITHUB_REF": ref,
             "GITHUB_SHA": "a" * 40,
             "RENDERER_REVISION": requested,
-            "PRODUCER_REVISION": "83e2faf20318d725082ff7d1af9348d1be6b1a0b",
+            "PRODUCER_REVISION": "624d33c219e5439b7f740dc9500ac67c9bd8ce85",
         },
         capture_output=True,
     )
