@@ -51,7 +51,7 @@ export function buildReportSvg(document:ReportDocument):string {
   }else for(const row of panel.rows??[]) {parts.push(rowStart(panel,row));if(panel.kind==='text'){text(row.label);for(const detail of row.details??[])text(detail,12,color('muted'));sources(row.sources);y+=10;}else drawRow(panel,row);parts.push('</g>');}
   for(const paragraph of panel.paragraphs??[]) {text(paragraph);y+=8;}
   for(const note of panel.notes??[])if(note.trim())text(note,12,color('muted'));
-  sources([...(panel.sources??[]),...(panel.rows??[]).flatMap(row=>row.sources??[])]);parts.push('</g>');y+=14;
+  sources([...(panel.sources??[]),...(panel.rows??[]).flatMap(row=>row.sources??[])]);parts.push('</g>');y+=13;
  }
  for(const note of document.notes??[])text(note,12,color('muted'));
  y+=8;line();y+=25;text(t.scope,11,color('muted'));if(document.sources?.length)text(t.source,12,color('muted'));sources(document.sources);y+=20;

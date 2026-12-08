@@ -65,3 +65,27 @@ test('Asia image document validates edition metadata embedded in source Markdown
  assert.throws(()=>buildAsiaReportDocument({...report,kind:'morning'},[],markdown,'en'));
  assert.throws(()=>buildAsiaReportDocument(report,[],markdown+markdown,'en'));
 });
+
+test('morning image keeps a compact dated news footer and full time details only on the web',async()=>{
+ const {summarizeMarketDaily}=await import('../src/lib/market-daily-utils.ts');
+ const {buildUsReportDocument}=await import('../src/lib/us-report-document.ts');
+ const {buildReportSvg}=await import('../src/lib/report-document-svg.ts');
+ const payload={schema_version:'1.0',run_id:'daily-2026-12-07',generated_at:'2026-12-08T06:10:00+08:00',time_contract:morning,facts:[{id:'index.spx.change_percent',metric:'daily_return',unit:'percent',value:1,observation_date:'2026-12-07',quality:'reviewed',source:'Yahoo Finance',source_url:'https://finance.yahoo.com/quote/%5EGSPC/history/'}]};
+ for(const locale of ['en','zh']){
+  const doc=buildUsReportDocument(summarizeMarketDaily(payload),locale),svg=buildReportSvg(doc);
+  assert.equal(doc.panels.find(p=>p.id==='report-time').disclosure,true);
+  assert.equal(doc.notes.length,1);assert.match(doc.notes[0],/2026-12-07 18:00, 2026-12-08 06:00/);
+  assert.match(doc.notes[0],/Asia\/Shanghai \(UTC\+08:00\)/);
+  assert.doesNotMatch(svg,/data-report-panel="report-time"/);
+  assert.match(doc.panels.find(p=>p.id==='indices').notes.join(' '),locale==='en'?/extended-hours.*unverified/:/盘前盘后.*未核实/);
+  assert.ok(svg.indexOf('2026-12-07 18:00')>svg.indexOf('data-report-panel="data-status"'));
+  assert.equal([...svg.matchAll(/2026-12-07 18:00/g)].length,1);
+ }
+});
+
+test('compact news footer converts equivalent timestamp offsets into the declared time zone',async()=>{
+ const {reportNewsWindowLine}=await import('../src/lib/report-time.ts');
+ const equivalent={...morning,news_window_start_at:'2026-12-07T10:00:00Z'};
+ for(const locale of ['en-US','zh-CN'])assert.equal(reportNewsWindowLine(equivalent,locale),reportNewsWindowLine(morning,locale));
+ assert.equal(reportNewsWindowLine(undefined,'en-US'),undefined);
+});

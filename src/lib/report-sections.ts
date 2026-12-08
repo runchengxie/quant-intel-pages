@@ -33,8 +33,8 @@ export function buildReportSectionImages(document:ReportDocument) {
 /** Ordered complete image pages, bounded before publication. Never drops admitted content. */
 export function buildReportImagePages(document:ReportDocument):{document:ReportDocument;svg:string}[] {
  const images:{document:ReportDocument;svg:string}[]=[];let pending:ReportPanel[]=[];
- const render=(panels:ReportPanel[])=>{
-  try {const svg=buildReportSvg({...document,panels});return new TextEncoder().encode(svg).length<=2_000_000?svg:null;}
+ const render=(panels:ReportPanel[],checkBytes=true)=>{
+  try {const svg=buildReportSvg({...document,panels});return !checkBytes||new TextEncoder().encode(svg).length<=2_000_000?svg:null;}
   catch(error){if(error instanceof ReportImageBudgetError)return null;throw error;}
  };
  const flush=()=>{if(!pending.length)return;const svg=render(pending);if(!svg)throw new Error(`Report ${document.id}: pending image cannot fit delivery budgets`);images.push({document:{...document,panels:pending},svg});pending=[];if(images.length>32)throw new Error(`Report ${document.id}: exceeds 32 image pages`);};
@@ -54,6 +54,46 @@ export function buildReportImagePages(document:ReportDocument):{document:ReportD
  };
  for(const panel of document.panels)if(!panel.disclosure)admit(panel);
  flush();
+ // Greedy admission establishes a bounded page count. Rebalance only the existing
+ // contiguous boundaries; a chart or complete panel is never split for balancing.
+ // Search by monotonic height; enforce bytes separately because SVG coordinate
+ // serialization need not have monotonic byte length. Byte-constrained searches
+ // fall back to inspecting every complete-panel boundary.
+ const height=(svg:string)=>Number(/height="(\d+)"/.exec(svg)![1]);
+ for(let pass=0;pass<32&&images.length>1;pass++){
+  let changed=false;
+  for(let pair=0;pair<images.length-1;pair++){
+   const index=pass%2?images.length-2-pair:pair;
+   const left=images[index],right=images[index+1];
+   const panels=[...left.document.panels,...right.document.panels];
+   let bestCut=left.document.panels.length,bestLeft=left.svg,bestRight=right.svg;
+   let bestCost=height(bestLeft)**2+height(bestRight)**2;
+   let low=1,high=panels.length-1,byteConstrained=false;
+   const consider=(cut:number,first:string,second:string)=>{
+    if(new TextEncoder().encode(first).length>2_000_000||new TextEncoder().encode(second).length>2_000_000){byteConstrained=true;return;}
+    const cost=height(first)**2+height(second)**2;
+    if(cost<bestCost){bestCut=cut;bestLeft=first;bestRight=second;bestCost=cost;}
+   };
+   while(low<=high){
+    const cut=Math.floor((low+high)/2);
+    const first=render(panels.slice(0,cut),false);if(!first){high=cut-1;continue;}
+    const second=render(panels.slice(cut),false);if(!second){low=cut+1;continue;}
+    const firstHeight=height(first),secondHeight=height(second);
+    consider(cut,first,second);
+    if(firstHeight<secondHeight)low=cut+1;else high=cut-1;
+   }
+   if(byteConstrained)for(let cut=1;cut<panels.length;cut++){
+    const first=render(panels.slice(0,cut)),second=render(panels.slice(cut));
+    if(first&&second)consider(cut,first,second);
+   }
+   if(bestCut!==left.document.panels.length){
+    images[index]={document:{...document,panels:panels.slice(0,bestCut)},svg:bestLeft};
+    images[index+1]={document:{...document,panels:panels.slice(bestCut)},svg:bestRight};
+    changed=true;
+   }
+  }
+  if(!changed)break;
+ }
  if(!images.length){const svg=render([]);if(!svg)throw new Error(`Report ${document.id}: document notes cannot fit delivery image budgets`);images.push({document:{...document,panels:[]},svg});}
  return images.length>1?images.map((page,index)=>{const document={...page.document,imagePage:{index:index+1,count:images.length}};const svg=buildReportSvg(document);if(new TextEncoder().encode(svg).length>2_000_000)throw new Error(`Report ${document.id}: page label exceeds delivery SVG budget`);return {document,svg};}):images;
 }
