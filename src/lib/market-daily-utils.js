@@ -1984,10 +1984,12 @@ var marketDailyUtils = (() => {
   // src/lib/report-time.ts
   var windowFields = ["schema_version", "edition_date", "edition", "timezone", "news_window_start_at", "news_cutoff_at", "scheduled_delivery_at"];
   var usFields = ["us_trade_date", "us_regular_open_at", "us_regular_close_at", "us_calendar_version", "us_market_data_scope", "us_extended_hours_coverage"];
+  var completeFirstFields = ["delivery_policy", "delivery_deadline_at", "data_ready_not_before"];
   var stamp = (v) => typeof v === "string" && /(?:Z|[+-]\d{2}:\d{2})$/.test(v) && Number.isFinite(Date.parse(v));
   function validateReportTime(value) {
     if (!value || typeof value !== "object" || Array.isArray(value)) throw Error("invalid report time contract");
     const v = value;
+    if (v.schema_version === "report_time.v2") return validateCompleteFirst(v);
     const hasUs = Object.keys(v).some((k) => k.startsWith("us_"));
     const fields = [...windowFields, ...hasUs ? usFields : []].sort();
     if (Object.keys(v).sort().join(",") !== fields.join(",") || !Object.values(v).every((x) => typeof x === "string") || v.schema_version !== "report_time.v1" || v.timezone !== "Asia/Shanghai" || !["morning", "evening"].includes(String(v.edition)) || typeof v.edition_date !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(v.edition_date) || !Number.isFinite(Date.parse(v.edition_date)) || new Date(v.edition_date).toISOString().slice(0, 10) !== v.edition_date) throw Error("invalid report time identity");
@@ -1996,6 +1998,24 @@ var marketDailyUtils = (() => {
     if (!stamp(v.news_window_start_at) || !stamp(v.news_cutoff_at) || !stamp(v.scheduled_delivery_at) || v.news_cutoff_at !== cutoff || Date.parse(v.news_window_start_at) !== end - 12 * 36e5 || Date.parse(v.scheduled_delivery_at) !== end + 36e5) throw Error("inconsistent report time window");
     if (hasUs) validateUsSession(v, end);
     return { ...v };
+  }
+  function canonicalShanghai(stamp3) {
+    if (typeof stamp3 !== "string" || !/^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d\+08:00$/.test(stamp3) || !Number.isFinite(Date.parse(stamp3))) return false;
+    return new Date(Date.parse(stamp3) + 8 * 36e5).toISOString().replace(".000Z", "+08:00") === stamp3;
+  }
+  function validateCompleteFirst(value) {
+    const legacy = { ...value, schema_version: "report_time.v1" };
+    for (const key of completeFirstFields) delete legacy[key];
+    legacy.scheduled_delivery_at = `${value.edition_date}T07:00:00+08:00`;
+    const window = validateReportTime(legacy);
+    if (value.edition !== "morning" || value.delivery_policy !== "complete-first.v1" || !completeFirstFields.every((key) => Object.hasOwn(value, key)) || !["news_window_start_at", "scheduled_delivery_at", "delivery_deadline_at", "data_ready_not_before"].every((key) => canonicalShanghai(value[key]))) throw Error("invalid complete-first time contract");
+    const target = String(value.scheduled_delivery_at), deadline = String(value.delivery_deadline_at), ready = String(value.data_ready_not_before);
+    const cutoff = Date.parse(window.news_cutoff_at);
+    const formatter = new Intl.DateTimeFormat("en-CA", { timeZone: "America/New_York", year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit", second: "2-digit", hourCycle: "h23" });
+    const parts = (stamp3) => Object.fromEntries(formatter.formatToParts(new Date(stamp3)).map((part) => [part.type, part.value]));
+    const report = parts(cutoff), gate = parts(Date.parse(ready));
+    if (["year", "month", "day"].some((key) => report[key] !== gate[key]) || `${gate.hour}:${gate.minute}:${gate.second}` !== "18:15:00" || target.slice(0, 10) !== window.edition_date || deadline.slice(0, 10) !== window.edition_date || Date.parse(target) <= cutoff || Date.parse(target) < Date.parse(ready) || Date.parse(target) > Date.parse(deadline)) throw Error("inconsistent complete-first delivery bounds");
+    return { ...value };
   }
   function validateUsSession(v, cutoff) {
     const closes = equity_sessions_v1_default.session_closes;
