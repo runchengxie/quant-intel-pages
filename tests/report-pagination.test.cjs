@@ -27,3 +27,33 @@ test('each saved page visibly identifies sequence in its report language',()=>{
  for(const locale of ['en','zh']){const images=buildReportImages({...doc(panels),locale});assert.ok(images.length>1);for(let i=0;i<images.length;i++)assert.ok(images[i].includes(locale==='en'?`Page ${i+1}/${images.length}`:`第 ${i+1}/${images.length} 页`));}
  const single=buildReportImages(doc([]))[0];assert.ok(!single.includes('Page 1/1'));
 });
+test('modest panel whitespace reduction keeps a near-budget report together without shrinking type',()=>{
+ const panels=Array.from({length:32},(_,i)=>({id:`p${i}`,title:'Panel',kind:'text',rows:[{id:`r${i}`,label:'Observation. '.repeat(i<13?64:63)}]}));
+ const images=buildReportImages(doc(panels));assert.equal(images.length,1);
+ assert.ok(Number(/height="(\d+)"/.exec(images[0])[1])<=8000);
+ assert.match(images[0],/font-size="19"/);assert.match(images[0],/font-size="13"/);
+ for(let i=0;i<32;i++)assert.equal(images[0].split(`data-report-row="r${i}"`).length-1,1);
+});
+test('genuinely long reports balance complete panels across pages instead of leaving a tiny tail',()=>{
+ const {buildReportImagePages}=require('../src/lib/report-sections.ts');
+ const panels=Array.from({length:69},(_,i)=>({id:`p${i}`,title:'Panel',kind:'text',rows:[{id:`r${i}`,label:'Observation. '.repeat(63)}]}));
+ const pages=buildReportImagePages(doc(panels));assert.equal(pages.length,3);
+ const counts=pages.map(p=>p.document.panels.length);assert.ok(Math.max(...counts)-Math.min(...counts)<=1,`Unbalanced complete panels: ${counts}`);
+ assert.deepEqual(pages.flatMap(p=>p.document.panels.map(p=>p.id)),panels.map(p=>p.id));
+ for(const page of pages){assert.ok(Number(/height="(\d+)"/.exec(page.svg)[1])<=8000);assert.ok(Buffer.byteLength(page.svg)<=2_000_000);}
+});
+test('balancing retains an indivisible large panel even when a shorter page is unavoidable',()=>{
+ const {buildReportImagePages}=require('../src/lib/report-sections.ts');
+ const panels=[{id:'large-chart-context',title:'Complete analysis',kind:'text',paragraphs:Array(220).fill('Evidence retained.')},{id:'short-context',title:'Limitations',kind:'text',paragraphs:Array(45).fill('Source limitation retained.')}];
+ const pages=buildReportImagePages(doc(panels));assert.equal(pages.length,2);
+ assert.deepEqual(pages.map(p=>p.document.panels.map(p=>p.id)),[['large-chart-context'],['short-context']]);
+ assert.equal(pages.map(p=>p.svg).join('').split('Evidence retained.').length-1,220);
+ assert.equal(pages.map(p=>p.svg).join('').split('Source limitation retained.').length-1,45);
+});
+test('byte-constrained balancing keeps complete panels within the SVG budget even when heights stay uneven',()=>{
+ const {buildReportImagePages}=require('../src/lib/report-sections.ts');
+ const panels=[{id:'large-svg-first',title:'First complete table',kind:'rows',rows:[{id:'a',label:'A',valueText:'x'.repeat(1_050_000)}]},{id:'large-svg-second',title:'Second complete table',kind:'rows',rows:[{id:'b',label:'B',valueText:'x'.repeat(1_050_000)}]},{id:'context',title:'Context',kind:'text',paragraphs:Array(200).fill('Complete evidence context.')}];
+ const pages=buildReportImagePages(doc(panels));assert.equal(pages.length,2);
+ assert.deepEqual(pages.flatMap(p=>p.document.panels.map(p=>p.id)),['large-svg-first','large-svg-second','context']);
+ for(const page of pages)assert.ok(Buffer.byteLength(page.svg)<=2_000_000);
+});

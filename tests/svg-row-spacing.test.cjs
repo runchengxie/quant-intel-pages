@@ -13,5 +13,5 @@ test('row separators clear the next 17px value and column titles clear the first
  assert.ok(separator <= baseline(rows[1],906)-17-2, 'separator clears following value ascent');
  const title = Number(/<text x="410" y="([^"]+)"[^>]*>涨跌<\/text>/.exec(svg)[1]);
  assert.ok(title+10/4+2 <= baseline(rows[0],410)-13, 'column title clears first cell ascent');
- assert.equal(Number(/height="([^"]+)"/.exec(svg)[1]), 398);
+ assert.equal(Number(/height="([^"]+)"/.exec(svg)[1]), 397);
 });

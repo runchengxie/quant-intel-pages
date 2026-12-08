@@ -8,7 +8,7 @@ import { usNativeLabel } from './us-native-locale.ts';
 import { US_REPORT_LABELS } from './locale.ts';
 import { toEnglishPresentation } from './english-content.ts';
 import { US_DOCUMENT_LOCALE, US_DOCUMENT_UNITS } from './us-document-locale.ts';
-import { reportTimeLines } from './report-time.ts';
+import { reportTimeLines, reportNewsWindowLine } from './report-time.ts';
 import { REPORT_TIME_LABELS } from './locale.ts';
 
 /** The admitted table builder remains the sole authority for same-session pairing. */
@@ -20,8 +20,15 @@ export function buildUsReportDocument(summary: MarketDailySummary, locale: 'en' 
  const model = buildUsNativeReport(summary, locale);
  const panels: ReportPanel[] = [];
  const times = reportTimeLines(summary.timeContract, locale==='en'?'en-US':'zh-CN');
- if(times.length) panels.push({id:'report-time',title:REPORT_TIME_LABELS.window[locale==='en'?1:0],kind:'text',paragraphs:times});
- panels.push(...followupPanels(summary.reportFollowup,locale,summary.sourceCoverage));
+ if(times.length) panels.push({id:'report-time',title:REPORT_TIME_LABELS.window[locale==='en'?1:0],kind:'text',paragraphs:times,disclosure:true});
+ panels.push(...followupPanels(summary.reportFollowup,locale,summary.sourceCoverage).map(panel=>panel.id==='report-coverage'?{...panel,disclosure:true}:panel));
+ const limitations=(id:string):string[]=>{
+  const scope=({indices:'quotes',equities:'equities',treasury:'rates',crossAssets:'cross_asset'} as Record<string,string>)[id];
+  const patterns:Record<string,RegExp>={indices:/指数/,equities:/个股/,treasury:/美债/,crossAssets:/跨资产|期货行情|比特币现货/};
+  const gaps=summary.gaps.filter(gap=>patterns[id]?.test(gap)).map(present);
+  const coverage=summary.reportFollowup?.coverage??summary.sourceCoverage??[];
+  return [...(id==='crossAssets'&&coverage.some(row=>row.scope==='btc_spot'&&['partial','unavailable'].includes(row.status))?[t.btcSpotLimited]:[]),...(summary.timeContract&&['indices','equities'].includes(id)?[t.equityScope]:[]),...(gaps.length?[`${t.missingData}: ${gaps.join(' / ')}`]:[]),...(coverage.some(row=>row.scope===scope&&['partial','unavailable'].includes(row.status))?[t.limited]:[])];
+ };
  const consumed = new Set<string>();
  const number = (n: number) => formatMarketNumber(n, locale === 'en' ? 'en-US' : 'zh-CN', 2, true);
  const source = (r: MarketDailyRow): ReportSource => ({label:present(r.sourceLabel),url:r.sourceUrl});
@@ -40,7 +47,11 @@ export function buildUsReportDocument(summary: MarketDailySummary, locale: 'en' 
     records:facts.map(r=>`${present(r.label)}: ${String(r.value)} ${r.unit} · ${r.observationDate} · ${present(r.sourceLabel)} · ${present(r.quality)}`),
    };
   });
-  panels.push({id:table.title,title:label(table.title),kind:'rows',unit:table.changeHeading === 'yieldChange' ? 'bp' : '%',rows,notes: summary.equityReferenceDate && ['indices','equities'].includes(table.title) ? [model.equityNote] : undefined});
+  panels.push({id:table.title,title:label(table.title),kind:'rows',unit:table.changeHeading === 'yieldChange' ? 'bp' : '%',rows,notes: [...limitations(table.title),...(summary.equityReferenceDate && ['indices','equities'].includes(table.title)?[model.equityNote]:[])]});
+ }
+ for(const id of ['indices','equities','treasury','crossAssets'] as const){
+  const notes=limitations(id);
+  if(!panels.some(panel=>panel.id===id)&&notes.some(note=>note!==t.equityScope))panels.push({id,title:label(id),kind:'text',paragraphs:[t.missing],notes});
  }
  // Reuse the same admitted pairing rules on each earlier observation date, never mixing sessions.
  const olderRates = summary.rows.filter(r=>r.id.startsWith('treasury.') && !consumed.has(r.id));
@@ -65,5 +76,5 @@ export function buildUsReportDocument(summary: MarketDailySummary, locale: 'en' 
  if(!model.sections.length) panels.push({id:'research',title:label('research'),kind:'text',paragraphs:[t.noResearch]});
  panels.push({id:'data-status',title:t.status,kind:'text',paragraphs:[...model.caveats,...model.missingNews.map(title=>`${title}: ${t.noResearch}`)]});
  const sources=uniqueSources([...summary.rows.map(source),...summary.claimSections.flatMap(s=>s.claims.flatMap(c=>c.sourceUrls.map(url=>({label:new URL(url).hostname,url}))))]);
- return {id:'us',dateRole:'report',title:label('title'),date:summary.date,locale,panels,sources};
+ return {id:'us',dateRole:'report',title:label('title'),date:summary.date,locale,panels,sources,notes:[reportNewsWindowLine(summary.timeContract,locale==='en'?'en-US':'zh-CN')].filter((note):note is string=>Boolean(note))};
 }

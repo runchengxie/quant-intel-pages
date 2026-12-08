@@ -86,3 +86,25 @@ test('rolling daily closes and partial editions use each source value rather tha
   }
  }
 });
+
+test('morning image excludes source diagnostics but preserves website detail and adjacent limitations',()=>{
+ const {buildReportSvg}=require('../src/lib/report-document-svg.ts');
+ const s=summary();s.gaps=['布伦特期货行情','黄金期货行情','白银期货行情'];
+ s.sourceCoverage=[{scope:'cross_asset',status:'partial',evidence_count:2}];
+ for(const locale of ['en','zh']){
+  const d=buildUsReportDocument(s,locale),coverage=d.panels.find(p=>p.id==='report-coverage');
+  assert.equal(coverage.disclosure,true);assert.equal(coverage.rows[0].cells[0].text,'2');
+  const svg=buildReportSvg(d);assert.doesNotMatch(svg,/data-report-panel="report-coverage"/);
+  const p=d.panels.find(p=>p.id==='crossAssets');assert.ok(p,'missing market group must remain visible');
+  assert.match(p.notes.join(' '),locale==='en'?/Brent|cross.asset/i:/布伦特|跨资产/);
+  assert.match(p.notes.join(' '),locale==='en'?/gold|cross.asset/i:/黄金|跨资产/);
+ }
+});
+
+test('independent unavailable BTC spot coverage stays adjacent even without a cross-asset table',()=>{
+ const s=summary();s.sourceCoverage=[{scope:'cross_asset',status:'available',evidence_count:6},{scope:'btc_spot',status:'unavailable',evidence_count:0}];
+ for(const locale of ['en','zh']){
+  const d=buildUsReportDocument(s,locale),p=d.panels.find(p=>p.id==='crossAssets');
+  assert.ok(p);assert.match(p.notes.join(' '),locale==='en'?/BTC\/USD spot.*incomplete/:/比特币现货.*不完整/);
+ }
+});

@@ -102,3 +102,15 @@ export function reportTimeFromMarkdown(markdown: string, date: string, edition: 
  if (window.edition_date !== date || window.edition !== edition) throw Error('source report edition mismatch');
  return window;
 }
+
+/** Compact reader footer; full validated timestamps remain in the web detail panel. */
+export function reportNewsWindowLine(value: unknown, locale: Locale): string | undefined {
+ if(value===undefined)return undefined;
+ const window=validateReportTime(value),index=locale==='en-US'?1:0;
+ const formatter=new Intl.DateTimeFormat('en-CA',{timeZone:window.timezone,year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',hourCycle:'h23'});
+ const format=(stamp:string)=>{
+  const parts=Object.fromEntries(formatter.formatToParts(new Date(stamp)).map(part=>[part.type,part.value]));
+  return `${parts.year}-${parts.month}-${parts.day} ${parts.hour}:${parts.minute}`;
+ };
+ return `${REPORT_TIME_LABELS.compactWindow[index]}: (${format(window.news_window_start_at)}, ${format(window.news_cutoff_at)}] Asia/Shanghai (UTC+08:00)`;
+}
