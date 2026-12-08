@@ -234,6 +234,9 @@ export const ASIA_RESEARCH_LABELS = {
   original: ['查看中文解读原文', 'Read the original Chinese interpretation'],
 } as const;
 export const REPORT_TIME_LABELS = {
+ completeFirst: ['优先等待完整数据；计划时间不保证数据届时齐备。', 'Complete-first delivery; the planned time does not guarantee data availability.'],
+ dataReady: ['最早数据就绪检查时间（北京时间）', 'Earliest data readiness check (Asia/Shanghai)'],
+ deadline: ['发送截止时间（北京时间）', 'Delivery deadline (Asia/Shanghai)'],
  compactWindow: ['新闻窗口（不含起点，含截止）', 'News window (start excluded, end included)'],
  background: ['背景或补充资料，不计入本窗口新增新闻', 'Background / catch-up; not a new publication in this window'],
  window: ['新闻主要统计窗口（不含起点，含截止）', 'Primary news window (start excluded, end included)'],

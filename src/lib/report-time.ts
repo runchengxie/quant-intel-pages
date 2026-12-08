@@ -7,12 +7,14 @@ export type ReportTime = Record<string, string> & {
 };
 const windowFields = ['schema_version','edition_date','edition','timezone','news_window_start_at','news_cutoff_at','scheduled_delivery_at'];
 const usFields = ['us_trade_date','us_regular_open_at','us_regular_close_at','us_calendar_version','us_market_data_scope','us_extended_hours_coverage'];
+const completeFirstFields = ['delivery_policy','delivery_deadline_at','data_ready_not_before'];
 const stamp = (v: unknown): v is string => typeof v === 'string' && /(?:Z|[+-]\d{2}:\d{2})$/.test(v) && Number.isFinite(Date.parse(v));
 
 /** Validate provider-owned rules against the pinned file calendar; never fill missing metadata. */
 export function validateReportTime(value: unknown): ReportTime {
  if (!value || typeof value !== 'object' || Array.isArray(value)) throw Error('invalid report time contract');
  const v = value as Record<string, unknown>;
+ if(v.schema_version==='report_time.v2')return validateCompleteFirst(v);
  const hasUs = Object.keys(v).some(k => k.startsWith('us_'));
  const fields = [...windowFields,...(hasUs ? usFields : [])].sort();
  if (Object.keys(v).sort().join(',') !== fields.join(',') || !Object.values(v).every(x=>typeof x==='string')
@@ -27,6 +29,30 @@ export function validateReportTime(value: unknown): ReportTime {
   || Date.parse(v.scheduled_delivery_at) !== end+3600000) throw Error('inconsistent report time window');
  if (hasUs) validateUsSession(v,end);
  return {...v} as ReportTime;
+}
+
+function canonicalShanghai(stamp:unknown):stamp is string {
+ if(typeof stamp!=='string'||!/^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d\+08:00$/.test(stamp)||!Number.isFinite(Date.parse(stamp)))return false;
+ return new Date(Date.parse(stamp)+8*3600000).toISOString().replace('.000Z','+08:00')===stamp;
+}
+
+function validateCompleteFirst(value:Record<string,unknown>):ReportTime {
+ const legacy:Record<string,unknown>={...value,schema_version:'report_time.v1'};
+ for(const key of completeFirstFields)delete legacy[key];
+ legacy.scheduled_delivery_at=`${value.edition_date}T07:00:00+08:00`;
+ const window=validateReportTime(legacy);
+ if(value.edition!=='morning'||value.delivery_policy!=='complete-first.v1'
+  ||!completeFirstFields.every(key=>Object.hasOwn(value,key))
+  ||!['news_window_start_at','scheduled_delivery_at','delivery_deadline_at','data_ready_not_before'].every(key=>canonicalShanghai(value[key])))throw Error('invalid complete-first time contract');
+ const target=String(value.scheduled_delivery_at),deadline=String(value.delivery_deadline_at),ready=String(value.data_ready_not_before);
+ const cutoff=Date.parse(window.news_cutoff_at);
+ const formatter=new Intl.DateTimeFormat('en-CA',{timeZone:'America/New_York',year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',second:'2-digit',hourCycle:'h23'});
+ const parts=(stamp:number)=>Object.fromEntries(formatter.formatToParts(new Date(stamp)).map(part=>[part.type,part.value]));
+ const report=parts(cutoff),gate=parts(Date.parse(ready));
+ if(['year','month','day'].some(key=>report[key]!==gate[key])||`${gate.hour}:${gate.minute}:${gate.second}`!=='18:15:00'
+  ||target.slice(0,10)!==window.edition_date||deadline.slice(0,10)!==window.edition_date
+  ||Date.parse(target)<=cutoff||Date.parse(target)<Date.parse(ready)||Date.parse(target)>Date.parse(deadline))throw Error('inconsistent complete-first delivery bounds');
+ return {...value} as ReportTime;
 }
 
 function validateUsSession(v: Record<string,unknown>, cutoff: number): void {
@@ -90,6 +116,7 @@ export function reportTimeLines(value: unknown, locale: Locale): string[] {
  const window = validateReportTime(value), i=locale==='en-US'?1:0;
  const t = REPORT_TIME_LABELS;
  const lines = [`${t.window[i]}: (${window.news_window_start_at}, ${window.news_cutoff_at}]`,`${t.delivery[i]}: ${window.scheduled_delivery_at}`];
+ if(window.schema_version==='report_time.v2')lines.push(t.completeFirst[i],`${t.dataReady[i]}: ${window.data_ready_not_before}`,`${t.deadline[i]}: ${window.delivery_deadline_at}`);
  if (window.us_trade_date) lines.push(`${t.session[i]}: ${window.us_trade_date} · ${window.us_regular_open_at} — ${window.us_regular_close_at}`,t.scope[i]);
  return lines;
 }
