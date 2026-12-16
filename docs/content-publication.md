@@ -19,17 +19,17 @@ require the separately configured Deploy coordinator.
 
 Install the [pinned Platform CLI](technical-guide.en.md#local-build). The installed
 producer and exporter must both use commit
-`fefcdcb7f6bf0ada183aaf5ed3686fb01be7726f`.
+`dcb39ca1909244f683db0f80dd5a5bb1444054f2`.
 Use the owner's `market-pack-site-content` and `market-verify-site-content`
 commands to create an immutable archive and a verified staging root containing
 `artifacts/public/data/` and `artifacts/public/reports/`.
-See the [Platform bundle contract](https://github.com/runchengxie/quant-intel-platform/blob/fefcdcb7f6bf0ada183aaf5ed3686fb01be7726f/docs/publication/site-content-bundles.md).
+See the [Platform bundle contract](https://github.com/runchengxie/quant-intel-platform/blob/dcb39ca1909244f683db0f80dd5a5bb1444054f2/docs/publication/site-content-bundles.md).
 
 Choose new receipt paths outside the source checkout, inputs and output:
 
 ~~~bash
 task_output="$DATA_ROOT/quant/quant-intel-pages/tasks/<task-id>"
-producer_revision="fefcdcb7f6bf0ada183aaf5ed3686fb01be7726f"
+producer_revision="dcb39ca1909244f683db0f80dd5a5bb1444054f2"
 python scripts/build_site.py --root "$CODE_ROOT/quant/quant-intel-pages" \
   --output "$task_output/site" \
   --public-inputs "$task_output/verified" \
@@ -161,7 +161,7 @@ while keeping committed-source production deployment disabled. This implementati
 does not change the production variable. The original full dispatch remains
 supported. Source CI continues to build and validate committed inputs.
 
-The installed owner [transfer contract](https://github.com/runchengxie/quant-intel-platform/blob/fefcdcb7f6bf0ada183aaf5ed3686fb01be7726f/docs/publication/site-content-transfers.md) defines the bounded wire format.
+The installed owner [transfer contract](https://github.com/runchengxie/quant-intel-platform/blob/dcb39ca1909244f683db0f80dd5a5bb1444054f2/docs/publication/site-content-transfers.md) defines the bounded wire format.
 
 The existing six dispatch fields remain required. Optional `transfer_mode` defaults
 to `full-v1`; `incremental-v1` requires `base_asset_id` and `base_sha256`.
