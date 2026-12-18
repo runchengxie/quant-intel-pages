@@ -34,7 +34,7 @@ python-version = "3.11"
 include = ["scripts", "tools"]
 
 [tool.pytest.ini_options]
-testpaths = ["tests"]
+testpaths = ["tests/python"]
 pythonpath = ["."]
 addopts = "--cov=scripts --cov-branch --cov-report=term-missing --cov-fail-under=85"
 

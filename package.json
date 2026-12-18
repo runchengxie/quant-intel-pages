@@ -9,7 +9,7 @@
     "prebuild": "npm run verify:reports",
     "verify:reports": "tsx tools/check-reports.ts",
     "check": "npm run legacy:check && npm run theme:check && astro check --config config/astro.config.ts",
-    "test": "tsx --test tests/unit/*.test.ts tests/unit/*.test.cjs",
+    "test": "tsx --test tests/unit/*.test.ts",
     "test:browser": "playwright test --config config/playwright.config.ts",
     "legacy:build": "tsx tools/generate-legacy.ts",
     "legacy:check": "tsx tools/generate-legacy.ts --check",

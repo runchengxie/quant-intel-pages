@@ -13,14 +13,23 @@ import sys
 from pathlib import Path
 
 
-def _imports(tree: ast.Module, module_names: set[str]) -> tuple[dict[str, str], set[str], set[str]]:
+def _imports(
+    tree: ast.Module, module_names: set[str], current: str
+) -> tuple[dict[str, str], set[str], set[str]]:
     aliases: dict[str, str] = {}
     local: set[str] = set()
     external: set[str] = set()
     for node in ast.walk(tree):
         if not isinstance(node, ast.ImportFrom):
             continue
-        module = (node.module or "").split(".")[-1]
+        module = node.module or ""
+        if node.level:
+            package = current.split(".")[: -node.level]
+            module = ".".join([*package, module] if module else package)
+        children = {f"{module}.{name.name}".lstrip(".") for name in node.names} & module_names
+        if children:
+            local.update(children)
+            continue
         if module in module_names:
             local.add(module)
             aliases.update({name.asname or name.name: f"{module}.{name.name}" for name in node.names})
@@ -33,21 +42,25 @@ def _imports(tree: ast.Module, module_names: set[str]) -> tuple[dict[str, str], 
 
 
 def audit(directory: Path) -> dict:
-    paths = sorted(directory.glob("*.py"))
-    names = {path.stem for path in paths}
+    paths = {
+        path: ".".join(path.relative_to(directory).with_suffix("").parts)
+        for path in sorted(directory.rglob("*.py"))
+        if path.name != "__init__.py"
+    }
+    names = set(paths.values())
     modules = {}
     import_edges: set[tuple[str, str]] = set()
     call_edges: set[tuple[str, str]] = set()
     external_imports: set[str] = set()
-    for path in paths:
+    for path, module in paths.items():
         text = path.read_text(encoding="utf-8")
         tree = ast.parse(text, filename=str(path))
-        aliases, local, external = _imports(tree, names)
+        aliases, local, external = _imports(tree, names, module)
         functions = [node for node in tree.body if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef))]
-        aliases.update({node.name: f"{path.stem}.{node.name}" for node in functions})
-        import_edges.update((path.stem, target) for target in local)
+        aliases.update({node.name: f"{module}.{node.name}" for node in functions})
+        import_edges.update((module, target) for target in local)
         external_imports.update(external)
-        modules[path.stem] = {
+        modules[module] = {
             "loc": len(text.splitlines()),
             "ast_nodes": sum(1 for _ in ast.walk(tree)),
             "top_level_functions": len(functions),
@@ -55,7 +68,7 @@ def audit(directory: Path) -> dict:
         for function in functions:
             for node in ast.walk(function):
                 if isinstance(node, ast.Call) and isinstance(node.func, ast.Name) and node.func.id in aliases:
-                    call_edges.add((f"{path.stem}.{function.name}", aliases[node.func.id]))
+                    call_edges.add((f"{module}.{function.name}", aliases[node.func.id]))
     return {
         "scope": str(directory),
         "call_graph_scope": "direct calls by name; excludes dynamic dispatch and injected generators",
