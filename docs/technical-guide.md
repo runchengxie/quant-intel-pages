@@ -25,7 +25,9 @@ python3 -m http.server 8000 --directory "$preview_root"
 
 Astro、TypeScript、两套 Playwright 配置和依赖审查记录放在 `config/`。根目录的 `tsconfig.json` 引用该目录中的配置，供工具自动发现。请在仓库根目录执行 npm 命令。
 
-`npm test` 同时运行 `tests/unit/` 中的 TypeScript 和 CommonJS 测试。浏览器测试位于 `tests/browser/`。内容验收使用已验证的独立构建，设置 CONTENT_SITE_ROOT 和 CONTENT_BUILD_IDENTITY 后运行 `npx --no-install playwright test --config config/playwright.content.config.ts`。
+`uv run python -m pytest` 运行 `tests/python/` 下的 Python 测试。`scripts/` 保留原有命令入口。构建身份和校验逻辑位于 `scripts/build/`，内容传输和发布逻辑位于 `scripts/publication/`，工作流告警位于 `scripts/monitoring/`。
+
+`npm test` 运行 `tests/unit/` 下的 TypeScript 测试。浏览器测试位于 `tests/browser/`。内容验收使用已验证的独立构建，设置 CONTENT_SITE_ROOT 和 CONTENT_BUILD_IDENTITY 后运行 `npx --no-install playwright test --config config/playwright.content.config.ts`。
 
 页面和图表代码位于 `src/`。`artifacts/public/` 保存经过审核的公开报告输入，私有全量归档由上游保存在仓库外。
 

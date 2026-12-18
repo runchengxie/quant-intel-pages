@@ -11,12 +11,9 @@ from pathlib import Path
 from typing import Any
 
 if __package__:
-    from . import build_identity as identity
-    from . import content_identity, content_publication_marker
+    from .build import content_identity, content_publication_marker, identity
 else:
-    import build_identity as identity
-    import content_identity
-    import content_publication_marker
+    from build import content_identity, content_publication_marker, identity
 
 
 def _snapshot_command() -> str:

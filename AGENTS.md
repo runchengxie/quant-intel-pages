@@ -20,7 +20,7 @@
 
 ## Development and validation
 
-Python tests are in `tests/`. Node unit tests are in `tests/unit/`. Playwright browser regressions are in `tests/browser/`.
+Python tests are in `tests/python/`. Node unit tests are in `tests/unit/`. Playwright browser regressions are in `tests/browser/`.
 
 Create a separate task branch and worktree from the latest `origin/main`. Make changes only in the task worktree. Preserve other contributors' work and do not change production configuration or timers.
 

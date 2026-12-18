@@ -20,7 +20,7 @@
 
 ## 开发与验证
 
-Python 测试位于 `tests/`，Node 单元测试位于 `tests/unit/`，Playwright 浏览器回归用例位于 `tests/browser/`。
+Python 测试位于 `tests/python/`，Node 单元测试位于 `tests/unit/`，Playwright 浏览器回归用例位于 `tests/browser/`。
 
 从最新 `origin/main` 为任务建立独立分支和 worktree。只在任务 worktree 修改；不覆盖他人工作，也不改生产配置或定时器。
 

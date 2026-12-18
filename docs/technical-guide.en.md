@@ -23,7 +23,8 @@ Open <http://localhost:8000/quant-intel-pages/>. The builder asks the Platform C
 ## Repository layout
 
 - `config/` holds Astro, TypeScript, both Playwright configurations and the dependency review record. The root `tsconfig.json` forwards to this directory for automatic discovery. Run npm commands from the repository root.
-- `tests/unit/` contains TypeScript and CommonJS Node tests. Run both with `npm test`. Browser tests remain in `tests/browser/`. The content profile runs against a separate verified build with `npx --no-install playwright test --config config/playwright.content.config.ts` and requires CONTENT_SITE_ROOT and CONTENT_BUILD_IDENTITY.
+- Run Python tests in `tests/python/` with `uv run python -m pytest`. The CLI paths under `scripts/` stay stable. Build identity and verification live in `scripts/build/`, content transfer and publication in `scripts/publication/`, and workflow alerts in `scripts/monitoring/`.
+- Run TypeScript unit tests in `tests/unit/` with `npm test`. Browser tests remain in `tests/browser/`. The content profile runs against a separate verified build with `npx --no-install playwright test --config config/playwright.content.config.ts` and requires CONTENT_SITE_ROOT and CONTENT_BUILD_IDENTITY.
 - `src/` contains the Astro frontend and localized pages, including charts and the legacy fallback.
 - `artifacts/public/` holds reviewed public inputs. Private archives stay outside this repository.
 - `scripts/build_site.py` calls the installed Platform CLI to prepare frontend inputs. It does not import Platform source code.
