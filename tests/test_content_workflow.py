@@ -237,7 +237,7 @@ def test_source_ci_exercises_admitted_absences_through_production_content_profil
     assert "omit: [none, weekly, us, asia]" in source
     assert "synthetic_omit: ${{ matrix.omit }}" in source
     assert '--omit "$SYNTHETIC_OMIT"' in shared
-    assert "playwright.content.config.ts" in shared
+    assert "config/playwright.content.config.ts" in shared
 
 
 def test_browser_install_is_bounded_separately_from_system_dependencies():

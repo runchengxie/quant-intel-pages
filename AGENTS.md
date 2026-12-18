@@ -20,7 +20,7 @@
 
 ## Development and validation
 
-Python and Node unit tests are in `tests/`. Playwright browser regressions are in `tests/browser/`.
+Python tests are in `tests/`. Node unit tests are in `tests/unit/`. Playwright browser regressions are in `tests/browser/`.
 
 Create a separate task branch and worktree from the latest `origin/main`. Make changes only in the task worktree. Preserve other contributors' work and do not change production configuration or timers.
 
@@ -38,7 +38,7 @@ node --check src/legacy/summary-utils.js
 python scripts/build_site.py --output /tmp/quant-market-intel-check
 npm run check
 npm run test:browser
-node tools/dependency-audit.mjs /tmp/quant-intel-pages-npm-audit.json
+node tools/dependency-audit.mts /tmp/quant-intel-pages-npm-audit.json
 uv run pip-audit --strict
 python tools/audit_structure.py --output /tmp/market-intel-structure.json
 git diff --check
