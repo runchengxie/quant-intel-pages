@@ -155,7 +155,7 @@ jobs:
           npm run check
           python tools/audit_structure.py --output "$RUNNER_TEMP/structure.json"
           # Runs npm audit and applies only reviewed advisory and application-scope applicability decisions.
-          node tools/dependency-audit.mjs "$RUNNER_TEMP/npm-audit.json"
+          node tools/dependency-audit.mts "$RUNNER_TEMP/npm-audit.json"
           uv run pip-audit --strict --format json --output "$RUNNER_TEMP/dependency-audit.json"
       - name: Upload report validation receipt
         if: always()
@@ -194,7 +194,7 @@ jobs:
           CONTENT_SITE_ROOT: ${{ runner.temp }}/site
           CONTENT_BUILD_IDENTITY: ${{ runner.temp }}/build-identity.json
           PLAYWRIGHT_OUTPUT_DIR: ${{ runner.temp }}/playwright-results
-        run: npm run test:browser -- --config playwright.content.config.ts
+        run: npx --no-install playwright test --config config/playwright.content.config.ts
       - name: Upload browser failure artifacts
         if: failure()
         uses: actions/upload-artifact@v4

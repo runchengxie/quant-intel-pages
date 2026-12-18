@@ -23,7 +23,7 @@ def test_production_smoke_discovery_handles_family_presence(tmp_path, omit):
             "node_modules/@playwright/test/cli.js",
             "test",
             "--config",
-            "playwright.content.config.ts",
+            "config/playwright.content.config.ts",
             "--list",
         ],
         env={
@@ -55,7 +55,7 @@ def test_present_empty_weekly_remains_rejected_by_production_smoke(tmp_path):
             "node_modules/@playwright/test/cli.js",
             "test",
             "--config",
-            "playwright.content.config.ts",
+            "config/playwright.content.config.ts",
             "--list",
         ],
         env={
