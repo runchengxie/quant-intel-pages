@@ -1,6 +1,6 @@
 # Quant 市场情报网页
 
-[打开网站](https://runchengxie.github.io/quant-intel-pages/)，可以阅读美股早报、亚洲晚报和每周市场风格分析。
+[打开网站](https://runchengxie.github.io/quant-intel-pages/?locale=zh-CN)，可以阅读美股早报、亚洲晚报和每周市场风格分析。
 
 报告会注明数据日期，提供来源链接并说明缺失的数据。网站支持中英文切换，可以查看往期报告，也可以下载报告文件。本仓库负责这些网页。
 

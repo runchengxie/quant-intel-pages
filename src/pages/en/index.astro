@@ -1,6 +1,6 @@
 ---
 import ReportImagePages from '../../components/ReportImagePages.astro';
-import { siteLabels } from '../../lib/site-locale';
+import { siteLabels, usSession } from '../../lib/site-locale';
 import { buildUsEditorialSvg, buildAsiaEditorialImages as buildAsiaReportSvg } from '../../lib/report-exports';
 import UsNativeReport from '../../components/UsNativeReport.astro';
 import AsiaNativeReport from '../../components/AsiaNativeReport.astro';
@@ -36,6 +36,7 @@ const latestEveningMarkdown = latestEvening ? loadMarkdown(latestEvening) : null
 const latestEveningContentHash = latestEvening ? publicReportIdentity(latestEvening) : null;
 const asiaReportSvg = latestEvening && latestEveningMarkdown ? buildAsiaReportSvg(latestEvening, loadChart(latestEvening.id), latestEveningMarkdown, toEnglishPresentation, 'en-US') : null;
 const market = loadMarketDaily();
+const session = usSession(market, 'en');
 const marketChartSummary = market?.publication === 'public' ? marketDailyUtils.summarizeMarketDaily(market) : null;
 const marketChartSvg = marketChartSummary ? buildUsEditorialSvg(marketChartSummary, toEnglishPresentation, 'en-US') : null;
 const marketRevisionNotes = marketChartSummary ? marketDailyUtils.formatMarketDailyRevision(marketChartSummary, 'en-US') : [];
@@ -72,11 +73,11 @@ const base = import.meta.env.BASE_URL.replace(/\/$/, '');
   <body class="editorial-site">
     <SiteHeader locale="en" home switchHref={`${base}/?locale=zh-CN`} />
     <main class="shell"><div class="content">
-      <section class="hero" id="reports"><div class="hero-copy"><span class="eyebrow">Public daily market intelligence</span><h1>Quant Market Intel</h1><p>Structured U.S. and Asian market reports with source dates, evidence links, and explicit data-quality boundaries.</p></div><nav class="session-nav" aria-label="Latest publications"><a href="#us-session"><span>Latest U.S. daily report</span><small>{siteLabels.en.marketDay}</small><strong>{market?.date || 'Pending'}</strong><small>{siteLabels.en.usSchedule}</small></a><a href="#asia-session"><span>Latest Asia evening report</span><small>{siteLabels.en.reportDay}</small><strong>{latestEveningDate || 'Pending'}</strong><small>{siteLabels.en.asiaSchedule}</small></a></nav></section>
+      <section class="hero" id="reports"><div class="hero-copy"><span class="eyebrow">Public daily market intelligence</span><h1>Quant Market Intel</h1><p>Structured U.S. and Asian market reports with source dates, evidence links, and explicit data-quality boundaries.</p></div><nav class="session-nav" aria-label="Latest publications"><a href="#us-session"><span>Latest U.S. daily report</span><small>{session.label}</small><strong>{session.date || 'Pending'}</strong>{session.schedule && <small>{session.schedule}</small>}</a><a href="#asia-session"><span>Latest Asia evening report</span><small>{siteLabels.en.reportDay}</small><strong>{latestEveningDate || 'Pending'}</strong><small>{siteLabels.en.asiaSchedule}</small></a></nav></section>
       <section class="panel" id="us-session" aria-labelledby="market-title"><div class="section-heading"><span class="eyebrow">Latest U.S. daily report · {market?.date || 'Pending'}</span><h2 id="market-title">{reportEditorialLabels.en.usTitle}</h2></div>
         {market?.markdown ? <>
           <UsDailyStatus report={market} locale="en-US" />
-          <p class="section-note">{siteLabels.en.marketDay} {market.date}. {marketGeneratedLabel ? <>{labels.generated}: {marketGeneratedLabel} (America/New_York). </> : siteLabels.en.generationMissing}{' '}The image and facts below use only verified market data and preserve source dates.</p>
+          <p class="section-note">{session.label} {session.date}. {marketGeneratedLabel ? <>{labels.generated}: {marketGeneratedLabel} (America/New_York). </> : siteLabels.en.generationMissing}{' '}The image and facts below use only verified market data and preserve source dates.</p>
           {marketChartSummary && <UsNativeReport summary={marketChartSummary} locale="en" />}
           {marketRevisionNotes.map(note => <p class="section-note">{note}</p>)}
           {marketDataNotes.length > 0 && <details class="secondary-report market-data-notes"><summary>{labels.dataNotes}</summary>{marketDataNotes.map(note => <p>{note}</p>)}</details>}

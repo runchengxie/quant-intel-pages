@@ -25,3 +25,17 @@ test('v2 readable metadata exposes target, ready gate and deadline in both langu
  const w=window('2026-12-08','2026-12-07','07:15');
  for(const locale of ['en-US','zh-CN']){const text=reportTimeLines(w,locale).join('\n');assert.match(text,/08:00:00/);assert.match(text,/09:00:00/);assert.match(text,/07:15:00/);assert.match(text,locale==='en-US'?/complete.first|Complete.first/:/完整/);}
 });
+
+test('the home card uses the last equity session on a weekend and keeps the report ID intact', async () => {
+  const { usSession } = await import('../../src/lib/site-locale.ts');
+  const time = window('2026-12-07', '2026-12-06', '07:15');
+  const report = { date: '2026-12-06', run_id: 'daily-2026-12-06', generated_at: time.news_cutoff_at, time_contract: time };
+  const original = structuredClone(report);
+  for (const locale of ['en', 'zh'] as const) {
+    const card = usSession(report, locale);
+    assert.equal(card.date, '2026-12-04');
+    assert.equal(card.label, locale === 'en' ? 'U.S. trading day (America/New_York)' : '美股交易日（美东时间）');
+    assert.match(card.schedule!, /08:00/);
+  }
+  assert.deepEqual(report, original);
+});
