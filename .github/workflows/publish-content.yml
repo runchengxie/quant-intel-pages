@@ -234,7 +234,7 @@ jobs:
             let reader;
             let current;
             try {
-              const response = await fetch('https://runchengxie.github.io/quant-intel-pages/data/site-publication.json',
+              const response = await fetch('https://runchengxie.com/quant-intel-pages/data/site-publication.json',
                 {redirect: 'error', headers: {'Cache-Control': 'no-cache'}, signal: controller.signal});
               if (response.status === 404 && process.env.EXPECTED_PARENT === '__bootstrap__') return;
               if (!response.ok || !response.body) throw new Error('Parent unavailable');

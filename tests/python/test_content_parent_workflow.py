@@ -7,6 +7,13 @@ from pathlib import Path
 
 import pytest
 
+from scripts.publication.request import PUBLIC_MARKER
+
+
+def test_parent_checks_use_the_same_direct_marker_url():
+    assert PUBLIC_MARKER == "https://runchengxie.com/quant-intel-pages/data/site-publication.json"
+    assert PUBLIC_MARKER in second_parent_script()
+
 
 def second_parent_script():
     text = Path(".github/workflows/publish-content.yml").read_text()
@@ -51,7 +58,7 @@ const waitForAbort = () => new Promise((resolve,reject) => {
   else reject(Error('NO_ABORT_SIGNAL'));
 });
 global.fetch = async (url, options) => {
-  assert.equal(url, 'https://runchengxie.github.io/quant-intel-pages/data/site-publication.json');
+  assert.equal(url, 'https://runchengxie.com/quant-intel-pages/data/site-publication.json');
   assert.equal(options.redirect, 'error');
   assert.deepEqual(options.headers, {'Cache-Control':'no-cache'});
   signal = options.signal;
