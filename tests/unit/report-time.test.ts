@@ -207,3 +207,33 @@ test('compact news footer converts equivalent timestamp offsets into the declare
     assert.equal(reportNewsWindowLine(equivalent, locale), reportNewsWindowLine(morning, locale));
   assert.equal(reportNewsWindowLine(undefined, 'en-US'), undefined);
 });
+
+test('home dates and delivery targets reflect the same edition in both languages', async () => {
+  const { usSession } = await import('../../src/lib/site-locale.ts');
+  const report = {
+    date: '2026-12-07',
+    run_id: 'daily-2026-12-07',
+    generated_at: '2026-12-08T06:10:00+08:00',
+  };
+  const complete = {
+    ...morning,
+    schema_version: 'report_time.v2',
+    delivery_policy: 'complete-first.v1',
+    scheduled_delivery_at: '2026-12-08T07:30:00+08:00',
+    data_ready_not_before: '2026-12-08T07:15:00+08:00',
+    delivery_deadline_at: '2026-12-08T08:00:00+08:00',
+  };
+  for (const locale of ['en', 'zh'] as const) {
+    const legacy = usSession(report, locale);
+    assert.equal(legacy.date, report.date);
+    assert.equal(legacy.label, locale === 'en' ? 'Report date' : '报告日期');
+    assert.equal(legacy.schedule, undefined);
+    assert.equal(usSession(null, locale).schedule, undefined);
+    const v1 = usSession({ ...report, time_contract: morning }, locale);
+    assert.match(v1.schedule!, /07:00/);
+    const v2 = usSession({ ...report, time_contract: complete }, locale);
+    assert.equal(v2.date, complete.us_trade_date);
+    assert.equal(v2.schedule, locale === 'en' ? 'Planned delivery 07:30 · Beijing time' : '计划发送 07:30 · 北京时间');
+    assert.throws(() => usSession({ ...report, time_contract: { ...complete, scheduled_delivery_at: 'invalid' } }, locale));
+  }
+});

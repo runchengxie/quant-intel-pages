@@ -384,6 +384,14 @@ test('visual report keeps verified market facts and source links together', () =
     const report = JSON.parse(
       readFileSync(path.join(__dirname, '../fixtures/market-daily-complete.json'), 'utf8'),
     );
+    report.time_contract = {
+      schema_version: 'report_time.v2', edition_date: '2026-09-30', edition: 'morning', timezone: 'Asia/Shanghai',
+      news_window_start_at: '2026-09-29T18:00:00+08:00', news_cutoff_at: '2026-09-30T06:00:00+08:00',
+      scheduled_delivery_at: '2026-09-30T07:30:00+08:00', delivery_policy: 'complete-first.v1',
+      data_ready_not_before: '2026-09-30T06:15:00+08:00', delivery_deadline_at: '2026-09-30T08:00:00+08:00',
+      us_trade_date: '2026-09-29', us_regular_open_at: '2026-09-29T13:30:00Z', us_regular_close_at: '2026-09-29T20:00:00Z',
+      us_calendar_version: 'xnys.2025-2027.v1', us_market_data_scope: 'official_close', us_extended_hours_coverage: 'unverified',
+    };
     writeFileSync(path.join(fixture, 'data/market_daily_report.json'), JSON.stringify(report));
     writeFileSync(
       path.join(fixture, 'data/market_daily_reports.json'),
@@ -400,6 +408,10 @@ test('visual report keeps verified market facts and source links together', () =
       env: { ...process.env, ASTRO_DATA_ROOT: fixture },
     });
     const index = readFileSync(path.join(fixture, 'built/index.html'), 'utf8');
+    const english = readFileSync(path.join(fixture, 'built/en/index.html'), 'utf8');
+    assert.match(index, /计划发送 07:30 · 北京时间/);
+    assert.match(english, /Planned delivery 07:30 · Beijing time/);
+    for (const page of [index, english]) assert.ok(page.includes(report.time_contract.scheduled_delivery_at));
     const chart = index.match(/id="market-daily-chart">([\s\S]*?)<\/div>/)?.[1];
     assert.ok(chart);
     assert.match(chart, /收益率（%）/);

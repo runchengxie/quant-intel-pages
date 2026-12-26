@@ -43,6 +43,8 @@ Asian interpretation text uses source-bound English catalog translations. When a
 
 The homepage defaults to English at `/en/`. Select Chinese with `/?locale=zh-CN`; other homepage locale query values use English. Report pages have separate `/en/reports/<id>/` and `/reports/<id>/` routes. Language links preserve the report identity. Downloads retain source data, evidence IDs, hashes, and timestamps across languages. Missing English interpretation translations show an explicit notice and retain access to source-language evidence.
 
+The U.S. home card uses `time_contract.us_trade_date` for the last equity session. It displays `scheduled_delivery_at` in Beijing time as a delivery target. Actual publication may differ. Older reports without a time contract show only the report date. Report links and downloads keep the original report ID even when the session falls on an earlier day.
+
 Run `npm test`, `npm run check`, the site build and browser tests sequentially
 within one checkout. The Node suite also invokes Astro builds, which share the
 checkout's `.astro` cache even when final output directories differ. Concurrent

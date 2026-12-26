@@ -1,13 +1,16 @@
+import { validateUsReportTime } from './report-time.ts';
+import type { MarketDailyRecord } from './reports.ts';
+
 export type SiteLocale = 'en' | 'zh';
 export const siteLabels = {
   en: {
-    marketDay: 'U.S. trading day (America/New_York)', reportDay: 'Report date', usSchedule: 'Planned publication 07:00 · Beijing time', asiaSchedule: 'Planned publication 19:00 · Beijing time', generationMissing: 'Actual generation time unavailable.',
+    marketDay: 'U.S. trading day (America/New_York)', reportDay: 'Report date', usSchedule: (time: string) => `Planned delivery ${time} · Beijing time`, asiaSchedule: 'Planned publication 19:00 · Beijing time', generationMissing: 'Actual generation time unavailable.',
     navigation: 'Primary navigation', us: 'U.S. Morning', asia: 'Asia Evening', weekly: 'Weekly Style Analysis', about: 'About',
     language: '中文', switchDark: 'Switch to dark mode', switchLight: 'Switch to light mode',
     aboutTitle: 'About this project',
     intro: 'Quant Market Intel brings together U.S. morning reports, Asia evening reports and weekly market style analysis. Read the latest report first, then use earlier editions to follow how the observations changed.',
     publications: 'What you can read',
-    usDescription: 'A review of the previous U.S. session, with market prices, reviewed news and source links. Scheduled for 07:00 Beijing time.',
+    usDescription: 'A review of the previous U.S. session, with market prices, reviewed news and source links. When available, the report shows its planned delivery time in Beijing.',
     asiaDescription: 'A review of Asian market closes, session status and reviewed news. Scheduled for 19:00 Beijing time.',
     weeklyDescription: 'Weekly observations of value regimes, large- and small-cap relative strength and crowding, with historical charts and source data.',
     datesTitle: 'Read the dates and sources',
@@ -19,13 +22,13 @@ export const siteLabels = {
     linksTitle: 'Methods and project source', docs: 'Methods and detailed documentation', source: 'Website source on GitHub',
   },
   zh: {
-    marketDay: '美股交易日（美东时间）', reportDay: '报告日期', usSchedule: '计划发布 07:00 · 北京时间', asiaSchedule: '计划发布 19:00 · 北京时间', generationMissing: '实际生成时间未提供',
+    marketDay: '美股交易日（美东时间）', reportDay: '报告日期', usSchedule: (time: string) => `计划发送 ${time} · 北京时间`, asiaSchedule: '计划发布 19:00 · 北京时间', generationMissing: '实际生成时间未提供',
     navigation: '主导航', us: '美股早报', asia: '亚洲晚报', weekly: '每周风格分析', about: '关于此项目',
     language: 'English', switchDark: '切换深色模式', switchLight: '切换浅色模式',
     aboutTitle: '关于此项目',
     intro: 'Quant 市场情报汇集美股早报、亚洲晚报和每周市场风格分析。你可以先读最新一期，再通过历史版本了解市场观察如何变化。',
     publications: '这里有哪些报告',
-    usDescription: '梳理上一交易日的美股行情、经核实新闻和来源链接，计划于北京时间 07:00 发布。',
+    usDescription: '梳理上一交易日的美股行情、经核实新闻和来源链接。有计划发送时间时，报告会按北京时间标明。',
     asiaDescription: '梳理亚洲市场收盘行情、各市场交易状态和经核实新闻，计划于北京时间 19:00 发布。',
     weeklyDescription: '观察价值风格状态、大小盘相对强弱和拥挤度，提供历史图表及来源数据。',
     datesTitle: '如何看日期与来源',
@@ -37,3 +40,14 @@ export const siteLabels = {
     linksTitle: '方法与项目源码', docs: '计算方法与详细文档', source: 'GitHub 网站源码',
   },
 } as const;
+
+export function usSession(report: (MarketDailyRecord & { date: string }) | null, locale: SiteLocale) {
+  const labels = siteLabels[locale];
+  const time = report && validateUsReportTime(report);
+  if (!time) return { label: labels.reportDay, date: report?.date, schedule: undefined };
+
+  const clock = new Intl.DateTimeFormat('en-GB', {
+    timeZone: time.timezone, hour: '2-digit', minute: '2-digit', hourCycle: 'h23',
+  }).format(new Date(time.scheduled_delivery_at));
+  return { label: labels.marketDay, date: time.us_trade_date, schedule: labels.usSchedule(clock) };
+}
