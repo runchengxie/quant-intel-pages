@@ -1,6 +1,6 @@
 # Quant Market Intel Pages
 
-Read the latest U.S. morning report, Asia evening review and weekly market style report on the [website](https://runchengxie.github.io/quant-intel-pages/en/).
+Read the latest U.S. morning report, Asia evening review and weekly market style report on the [website](https://runchengxie.com/quant-intel-pages/en/).
 
 This repository builds the report website. Reports include dated observations, source links and data limitations. You can switch between English and Chinese, read earlier editions and download report files.
 

@@ -16,7 +16,7 @@ if __package__ == "publication":
 else:
     from ..build import content_publication_marker as publication
 
-PUBLIC_MARKER = "https://runchengxie.github.io/quant-intel-pages/data/site-publication.json"
+PUBLIC_MARKER = "https://runchengxie.com/quant-intel-pages/data/site-publication.json"
 
 
 def live_marker():
