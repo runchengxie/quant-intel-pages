@@ -28,3 +28,11 @@ test('reviewed historical index source names the publisher', async () => {
     source_url: 'https://www-cdn.abcnews.com/Business/wireStory/example',
   }])[0].label, 'ABC News');
 });
+
+test('public captions retain the metric and leave official citations alone', async () => {
+  const { sourceCaption } = await import('../../src/lib/market-sources.ts');
+  assert.equal(sourceCaption('Tushare 涨跌停榜单', 'zh'), '涨跌停榜单');
+  assert.equal(sourceCaption('Tushare A-share daily prices', 'en'), 'A-share daily prices');
+  assert.equal(sourceCaption('Yahoo Finance', 'en'), 'Market quotes');
+  assert.equal(sourceCaption('FRED', 'en'), 'FRED');
+});

@@ -1,4 +1,5 @@
 ---
+import { sourceCaption } from '../lib/market-sources.ts';
 import { loadChart } from '../lib/reports.ts';
 import ChartIsland from './ChartIsland.tsx';
 import { toEnglishPresentation } from '../lib/english-content.ts';
@@ -36,7 +37,7 @@ const labels = locale === 'en'
             <div class="table-scroll"><table>
               <thead><tr><th scope="col">{labels.metric}</th><th scope="col">{labels.value}</th><th scope="col">{labels.date}</th><th scope="col">{labels.source}</th></tr></thead>
               <tbody>{card.points.map((point) => (
-                <tr><th scope="row">{present(point.label)}</th><td>{formatValue(point)}</td><td>{point.observation_date}</td><td><a href={point.source_url} target="_blank" rel="noopener noreferrer">{present(point.source_label)}</a></td></tr>
+                <tr><th scope="row">{present(point.label)}</th><td>{formatValue(point)}</td><td>{point.observation_date}</td><td><a href={point.source_url} target="_blank" rel="noopener noreferrer">{sourceCaption(present(point.source_label), locale)}</a></td></tr>
               ))}</tbody>
             </table></div>
           </details>

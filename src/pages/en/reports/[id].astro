@@ -1,4 +1,5 @@
 ---
+import { sourceCaption } from '../../../lib/market-sources.ts';
 import ReportImagePages from '../../../components/ReportImagePages.astro';
 import {publicReportIdentity} from '../../../lib/report-image-identity';
 import { buildAsiaEditorialImages as buildAsiaReportSvg } from '../../../lib/report-exports';
@@ -28,7 +29,7 @@ const charts = report.kind === 'evening' ? loadChart(report.id) : null;
 const visualReport = charts ? buildAsiaReportSvg(report, charts, markdown, toEnglishPresentation, 'en-US') : null;
 const chartSources = [...new Map((charts || []).flatMap((chart) => (chart.points || [])
   .filter((point) => /^https?:\/\//.test(point.source_url))
-  .map((point) => [point.source_url, toEnglishPresentation(point.source_label)]))).entries()];
+  .map((point) => [point.source_url, sourceCaption(toEnglishPresentation(point.source_label), 'en')]))).entries()];
 ---
 <!doctype html>
 <html lang="en-US">
