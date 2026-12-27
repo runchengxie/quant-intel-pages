@@ -1,4 +1,5 @@
 ---
+import { sourceCaption } from '../lib/market-sources.ts';
 import { formatDisplayValue } from '../lib/display-value';
 import type {ReportDocument, ReportSource} from '../lib/report-document';
 import {reportRowGeometry,reportLineGeometry,reportLineLabels,reportLineHasValueLabels} from '../lib/report-document-geometry';
@@ -47,12 +48,12 @@ const uniqueSources = (sources: ReportSource[]) => [...new Map(sources.map(s => 
      {geometry&&<div class="document-bar" aria-hidden="true"><span class="document-zero" style={`left:${geometry.zero}%`}></span><span class:list={['document-bar-fill',geometry.tone]} style={`left:${geometry.left}%;width:${geometry.width}%`}></span></div>}
      {row.scale&&!sharedScale&&geometry&&<p class="document-axis">{t.axis}: {number(geometry.min)} … {number(geometry.max)}{panel.unit?' '+panel.unit:''}</p>}
      {row.details?.map(detail=><p class="report-caption">{detail}</p>)}
-     {((row.observationDate&&!sharedDate)||(row.sources && row.sources.length > 0 && !sharedSources.length))&&<p class="report-caption document-evidence">{row.observationDate&&!sharedDate&&<time datetime={row.observationDate}>{row.observationDate}</time>}{!sharedSources.length&&row.sources?.map(source=><a href={source.url} rel="noreferrer">{source.label}</a>)}</p>}
+     {((row.observationDate&&!sharedDate)||(row.sources && row.sources.length > 0 && !sharedSources.length))&&<p class="report-caption document-evidence">{row.observationDate&&!sharedDate&&<time datetime={row.observationDate}>{row.observationDate}</time>}{!sharedSources.length&&row.sources?.map(source=><a href={source.url} rel="noreferrer">{sourceCaption(source.label, document.locale)}</a>)}</p>}
     </div>;
    })}</div>}
    {panel.paragraphs?.map(paragraph=><p class="document-paragraph">{paragraph}</p>)}
    {sharedScale&&<p class="document-axis">{t.axis}: {number(sharedScale[0])} … {number(sharedScale[1])}{panel.unit?' '+panel.unit:''}</p>}
-   {(sharedDate||panelSources.length>0)&&<p class="report-caption document-evidence">{sharedDate&&<time datetime={sharedDate}>{sharedDate}</time>}{panelSources.map(source=><a href={source.url} rel="noreferrer">{source.label}</a>)}</p>}
+   {(sharedDate||panelSources.length>0)&&<p class="report-caption document-evidence">{sharedDate&&<time datetime={sharedDate}>{sharedDate}</time>}{panelSources.map(source=><a href={source.url} rel="noreferrer">{sourceCaption(source.label, document.locale)}</a>)}</p>}
    {panel.notes && panel.notes.length > 0 &&<div class="document-panel-notes">{panel.notes.map(note=>note.trim()&&<p class="report-caveat">{note}</p>)}</div>}
    {records.length>0&&<details class="document-records"><summary>{t.records}</summary>{records.map(row=><div><h4>{row.label}</h4>{row.records!.map(record=><p class="report-caption">{record}</p>)}</div>)}</details>}
    </div>
@@ -60,5 +61,5 @@ const uniqueSources = (sources: ReportSource[]) => [...new Map(sources.map(s => 
  })}
  {document.notes?.map(note=><p class="report-caveat">{note}</p>)}
  {document.records && document.records.length > 0 &&<details class="document-records"><summary>{t.records}</summary>{document.records.map(record=><p class="report-caption">{record}</p>)}</details>}
- {document.sources && document.sources.length > 0 &&<details class="document-records"><summary>{t.source}</summary><ul>{document.sources.map(source=><li><a href={source.url} rel="noreferrer">{source.label}</a></li>)}</ul></details>}
+ {document.sources && document.sources.length > 0 &&<details class="document-records"><summary>{t.source}</summary><ul>{document.sources.map(source=><li><a href={source.url} rel="noreferrer">{sourceCaption(source.label, document.locale)}</a></li>)}</ul></details>}
 </div>
