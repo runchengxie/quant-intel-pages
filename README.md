@@ -1,5 +1,7 @@
 # Quant Market Intel Pages
 
+Updates are paused. [How reports are made](https://runchengxie.com/quant-intel-pages/en/about/) explains the dates and missing observations. When publication resumes, verify the new reports before changing `publicationPaused` in `src/lib/site-locale.ts` and updating the navigation test.
+
 Read the latest U.S. morning report, Asia evening review and weekly market style report on the [website](https://runchengxie.com/quant-intel-pages/en/).
 
 This repository builds the report website. Reports include dated observations, source links and data limitations. You can switch between English and Chinese, read earlier editions and download report files.

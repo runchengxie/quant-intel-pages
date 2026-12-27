@@ -1,6 +1,6 @@
 ---
 import '../styles/site-header.css';
-import { siteLabels, type SiteLocale } from '../lib/site-locale';
+import { publicationPaused, siteLabels, type SiteLocale } from '../lib/site-locale';
 interface Props { locale: SiteLocale; active?: 'us' | 'asia' | 'weekly' | 'about'; switchHref: string; home?: boolean; }
 const { locale, active, switchHref, home = false } = Astro.props;
 const t = siteLabels[locale];
@@ -30,6 +30,7 @@ const links = [
     initialThemeButton?.setAttribute('aria-label', initiallyDark ? initialThemeButton.dataset.lightLabel : initialThemeButton.dataset.darkLabel);
   </script>
 </header>
+{publicationPaused && <p class="publication-notice">{t.pause}</p>}
 <script>
   const themeToggle = document.querySelector<HTMLButtonElement>('#theme-toggle');
   const themeKey = 'market-intel-theme';

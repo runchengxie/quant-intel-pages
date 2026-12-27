@@ -1,5 +1,7 @@
 # Quant 市场情报网页
 
+报告暂停更新。[报告怎么生成](https://runchengxie.com/quant-intel-pages/about/?locale=zh-CN)说明了日期口径和数据缺项。恢复发布时，先核对新报告，再修改 `src/lib/site-locale.ts` 里的 `publicationPaused` 和导航测试。
+
 [打开网站](https://runchengxie.com/quant-intel-pages/?locale=zh-CN)，可以阅读美股早报、亚洲晚报和每周市场风格分析。
 
 报告会注明数据日期，提供来源链接并说明缺失的数据。网站支持中英文切换，可以查看往期报告，也可以下载报告文件。本仓库负责这些网页。

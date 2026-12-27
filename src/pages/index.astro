@@ -98,7 +98,7 @@ const base = import.meta.env.BASE_URL.replace(/\/$/, '');
     <SiteHeader locale="zh" home switchHref={`${base}/en/`} />
     <main class="shell">
       <div class="content">
-        <section class="hero"><div class="hero-copy"><span class="eyebrow">每日两份公开日报</span><h1>Quant 市场情报</h1><p>每天梳理美股和亚洲市场的收盘行情，附上变化说明、数据日期和来源。</p></div><nav class="session-nav" aria-label="最新日报"><a href="#us-session"><span>最新美股日报</span><small>{session.label}</small><strong>{session.date || '待更新'}</strong>{session.schedule && <small>{session.schedule}</small>}</a><a href="#asia-session"><span>最新亚洲晚报</span><small>{siteLabels.zh.reportDay}</small><strong>{latestEveningDate || '待更新'}</strong><small>{siteLabels.zh.asiaSchedule}</small></a></nav></section>
+        <section class="hero"><div class="hero-copy"><span class="eyebrow">市场报告存档</span><h1>Quant 市场情报</h1><p>回看美股和亚洲市场的收盘行情，附上变化说明、数据日期和来源。</p></div><nav class="session-nav" aria-label="最新日报"><a href="#us-session"><span>最新美股日报</span><small>{session.label}</small><strong>{session.date || '待更新'}</strong>{session.schedule && <small>{session.schedule}</small>}</a><a href="#asia-session"><span>最新亚洲晚报</span><small>{siteLabels.zh.reportDay}</small><strong>{latestEveningDate || '待更新'}</strong><small>{siteLabels.zh.asiaSchedule}</small></a></nav></section>
         <section class="panel" id="us-session" aria-labelledby="market-title"><div class="section-heading"><span class="eyebrow">最新美股日报 · {market?.date || '待更新'}</span><h2 id="market-title">{reportEditorialLabels.zh.usTitle}</h2></div>
           {market?.markdown ? <>
           <UsDailyStatus report={market} locale="zh-CN" />
