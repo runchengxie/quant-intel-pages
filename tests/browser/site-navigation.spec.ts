@@ -9,6 +9,7 @@ for (const locale of ['en', 'zh'] as const) {
       await page.setViewportSize({ width, height: 900 });
       await page.emulateMedia({ colorScheme: 'light' });
       await page.goto(weekly);
+      await expect(page.locator('.publication-notice')).toContainText(locale === 'en' ? 'Updates are paused' : '报告暂停更新');
       const header = page.locator('.site-header');
       await expect(header.locator('.top-nav a')).toHaveText(locale === 'en'
         ? ['U.S. Morning', 'Asia Evening', 'Weekly Style Analysis', 'About']
@@ -23,6 +24,7 @@ for (const locale of ['en', 'zh'] as const) {
       await expect(page.locator('[data-weekly-permalink]')).toHaveCSS('color', 'rgb(219, 172, 152)');
       await header.locator('.top-nav a').nth(3).click();
       await expect(page).toHaveURL(about);
+      await expect(page.locator('main')).toContainText(locale === 'en' ? 'How the reports are made' : '报告怎么生成');
       await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
       await expect(page.locator('main a').first()).toHaveCSS('color', 'rgb(219, 172, 152)');
       await expect(page.locator('main h1')).toHaveText(locale === 'en' ? 'About this project' : '关于此项目');

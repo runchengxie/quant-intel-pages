@@ -2,8 +2,13 @@ import { validateUsReportTime } from './report-time.ts';
 import type { MarketDailyRecord } from './reports.ts';
 
 export type SiteLocale = 'en' | 'zh';
+export const publicationPaused = true;
 export const siteLabels = {
   en: {
+    pause: 'Updates are paused. The dates and schedules below refer to archived editions.',
+    methodTitle: 'How the reports are made',
+    method: 'The reporting pipeline collects observations and records a date for each series. It exports a snapshot for the website. The site displays that snapshot without fetching fresh quotes. When a report includes model commentary, check its interpretation against the linked sources.',
+    gaps: 'A market holiday and a missing observation have different meanings. Check the session status and the last observation date before comparing markets. A missing return does not mean zero.',
     marketDay: 'U.S. trading day (America/New_York)', reportDay: 'Report date', usSchedule: (time: string) => `Planned delivery ${time} · Beijing time`, asiaSchedule: 'Planned publication 19:00 · Beijing time', generationMissing: 'Actual generation time unavailable.',
     navigation: 'Primary navigation', us: 'U.S. Morning', asia: 'Asia Evening', weekly: 'Weekly Style Analysis', about: 'About',
     language: '中文', switchDark: 'Switch to dark mode', switchLight: 'Switch to light mode',
@@ -22,6 +27,10 @@ export const siteLabels = {
     linksTitle: 'Methods and project source', docs: 'Methods and detailed documentation', source: 'Website source on GitHub',
   },
   zh: {
+    pause: '报告暂停更新。下方日期和计划时间对应已发布的历史报告。',
+    methodTitle: '报告怎么生成',
+    method: '上游程序采集数据，逐项记录观测日期，再导出一份快照。网站按快照展示，不实时拉取行情。有些报告附有模型解读，可以对照文中链接核查原始材料。',
+    gaps: '休市和缺数据要分开看。比较两个市场前，先核对交易状态和最近一次观测日期。收益率缺失时，不能按零计算。',
     marketDay: '美股交易日（美东时间）', reportDay: '报告日期', usSchedule: (time: string) => `计划发送 ${time} · 北京时间`, asiaSchedule: '计划发布 19:00 · 北京时间', generationMissing: '实际生成时间未提供',
     navigation: '主导航', us: '美股早报', asia: '亚洲晚报', weekly: '每周风格分析', about: '关于此项目',
     language: 'English', switchDark: '切换深色模式', switchLight: '切换浅色模式',
